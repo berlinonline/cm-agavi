@@ -1,0 +1,164 @@
+AGAVI CHANGELOG (PHP version compatibility)
+===========================================
+
+This file documents the changes that were made to keep Agavi running on
+newer PHP versions. The work was done on the ContentMachine8 branch and
+is grouped into the phases in which it was carried out. Each phase lists
+the most important changes; the commits are referenced by their short
+hash.
+
+All changes are backwards compatible with the configuration format: no
+configuration namespaces were bumped, existing configuration files keep
+working.
+
+Phase 1 - PHP 5.6 / 7.0 groundwork (2015 - 2017)
+------------------------------------------------
+
+ADD: Add "use_translation" parameter to AgaviStreamTemplateLayer to control
+     whether translated templates are loaded (f351c8df)
+ADD: Add "autoload_folder" support to AgaviAutoloadConfigHandler, which
+     registers every file in a directory that matches a pattern as an
+     autoload entry (ec8bfe11, fixed in 1be36d21)
+ADD: Add AgaviViewTestCase::renderView() and AgaviViewTestCase::getContent()
+     to render a view and access its response content in tests (cb4d62be)
+
+CHG: AgaviEmailValidator now uses filter_var() instead of a hand written
+     regular expression (abe45fa0)
+CHG: Remove the "Exception" type hints from AgaviException::render(),
+     printStackTrace() and getFixedTrace() so that PHP 7 "Throwable"
+     instances can be passed as well (20876afa)
+CHG: Check for DateTimeInterface instead of DateTime in AgaviDateFormat,
+     AgaviLocale and AgaviTranslationManager so that DateTimeImmutable and
+     other implementations are accepted (2cece37b)
+CHG: AgaviTwigRenderer is compatible with Twig 2.0; the deprecated
+     Twig_Autoloader handling was removed and the string loader is no
+     longer used (6231d157)
+CHG: Log a debug message when an action or view file cannot be found, and
+     make the short action name available to expandVariables() (ee2c8ab1)
+CHG: AgaviSimpleTranslator restores the previous locale after translating
+     the "locale" key (748c18b5)
+
+FIX: Fix the autoload_folder patch, which used the wrong iterator flags
+     (1be36d21)
+
+
+Phase 2 - PHP 8.0 / 8.1 compatibility (January 2023)
+----------------------------------------------------
+
+CHG: Replace the removed ext/mysql with ext/mysqli in AgaviMysqlDatabase
+     and AgaviMysqlSessionStorage; the resource properties are typed as
+     \mysqli and all mysql_* calls were replaced by their mysqli_*
+     equivalents (ddecc0b5)
+CHG: Remove support for the php.ini directives "register_long_arrays" and
+     "magic_quotes_gpc" in AgaviRequest, AgaviWebRequest, AgaviWebRouting
+     and AgaviXsltProcessor; both directives were removed in PHP 5.4
+     (48ddb2a8, 97cf4dee)
+CHG: Avoid PHP 8 deprecation errors in AgaviConfigCache,
+     AgaviXmlConfigDomDocument and AgaviRecursiveDirectoryFilterIterator;
+     the iterator methods declare their return types (accept(): bool,
+     getChildren(): ?AgaviRecursiveDirectoryFilterIterator) and the
+     DOM method signatures were adjusted to the parent class (0826aad5)
+CHG: AgaviXmlConfigDomDocument::xinclude() and ::schemaValidate() declare
+     their parameter and return types (int|false, bool) to match the
+     signatures of DOMDocument (0826aad5)
+
+
+Phase 3 - PHPUnit 9 (January 2023)
+----------------------------------
+
+CHG: Rework the Agavi testing layer for PHPUnit 9: AgaviPhpUnitTestCase,
+     AgaviPhpUnitCli, AgaviTesting, AgaviFlowTestCase and
+     AgaviFragmentTestCase were adapted to the namespaced PHPUnit API
+     (10aa3a11)
+CHG: src/testing.php no longer loads PHPUnit/Autoload.php and uses
+     PHPUnit\Runner\Version instead of the removed global class (10aa3a11)
+CHG: AgaviBaseConstraintBecausePhpunitSucksAtBackwardsCompatibility is
+     based on the current Constraint API (10aa3a11)
+CHG: Bump phpunit/phpunit to ^9.5, add phpunit/phpunit-selenium ^9.0 and
+     maglnet/composer-require-checker ^4.5 (0826aad5)
+
+
+Phase 4 - PHP 8.2 and Twig 3.5 (January 2023)
+---------------------------------------------
+
+CHG: Bump the minimum PHP version to 7.4 and phing/phing to ^2.17, which
+     is required for PHP 8.2 (4dd711f4)
+CHG: Switch to twig/twig ^3.5; AgaviTwigRenderer uses the namespaced
+     Twig\Environment and Twig\Loader\FilesystemLoader classes, renders
+     through Environment::render() instead of loadTemplate() and no
+     longer supports the removed Twig string loader (6a81097c, 6ce97a3d)
+CHG: Fix PHP 8.2 compatibility in AgaviTwigRenderer, including the
+     uninitialized $twig property (d40f8072)
+CHG: Fix PHP 8.2 compatibility in AgaviRouting (03a73aff)
+CHG: Add squizlabs/php_codesniffer ^3.7 and
+     phpcompatibility/php-compatibility ^9.3 as development dependencies
+     and add the "check-php8" composer script, which runs PHPCompatibility
+     against the source for PHP 8.2 (6a81097c)
+CHG: Fix the initialization of model instances in AgaviContext::getModel()
+     and clean up AgaviOptionParser (a01311df)
+
+
+Phase 5 - Composer autoloading (January 2023)
+---------------------------------------------
+
+CHG: Autoload the Agavi classes through a composer classmap of "src/"
+     instead of loading src/composerInit.php through the "files"
+     autoloading, which triggered the Agavi initialization on demand
+     (936cb6ae)
+
+
+Phase 6 - PHP 8.3 / 8.4 and XML handling (2024)
+-----------------------------------------------
+
+CHG: AgaviXmlConfigDomDocument::load() and ::loadXml() declare the
+     parameter and return types required by DOMDocument in PHP 8.3
+     (c347d0b2)
+
+FIX: Fix the expansion of XInclude directives in
+     AgaviXmlConfigParser::xinclude(): iterate over the DOMNodeList with
+     getIterator() instead of a cached length, and stop urlencoding the
+     "href" attribute, which broke XIncludes with glob patterns and
+     non-ASCII characters (bb29b5c5)
+
+
+Phase 7 - PHPUnit 13 (2026)
+---------------------------
+
+CHG: BREAKING CHANGE: Bump phpunit/phpunit to ^13.0 and drop
+     phpunit/phpunit-selenium, which only supports PHPUnit 9; the PHPUnit
+     requirement is now PHP >= 8.4
+CHG: Rewrite AgaviPhpUnitCli, because PHPUnit 10 and later removed the
+     extensible TextUI\Command class. It now parses the command line
+     itself, handles the Agavi specific options (--environment,
+     --include-suite, --exclude-suite, --no-expand-configuration),
+     bootstraps Agavi, builds the test suite from suites.xml and runs
+     PHPUnit's regular test runner
+CHG: AgaviPhpUnitTestCase only reads the Agavi specific annotations from
+     docblocks; PHPUnit metadata has to be declared with attributes.
+     Process isolation settings are passed to the child process through
+     the environment and applied in setUp()
+CHG: Add AgaviPhpUnitIsolationSubscriber, which applies the isolation
+     settings inside the isolated process
+CHG: AgaviBaseConstraintBecausePhpunitSucksAtBackwardsCompatibility is
+     reduced to a plain base class; the constraints implement the current
+     matches() and additionalFailureDescription() signatures
+CHG: AgaviSeleniumTestCase falls back to AgaviFlowTestCase when
+     phpunit/phpunit-selenium is not installed
+CHG: src/testing.php always loads agavi.php, which defines the core.*
+     directives that the composer classmap autoloader does not set up
+CHG: test/config/phpunit.xml uses the PHPUnit 13 schema; the test suites
+     are no longer declared there, since Agavi builds them from
+     suites.xml
+CHG: Convert the test suite to PHPUnit 13: @dataProvider to
+     #[DataProvider], @expectedException to expectException(),
+     @runInSeparateProcess, @runTestsInSeparateProcesses and
+     @preserveGlobalState to attributes, setUp()/tearDown() with a void
+     return type, test case constructors removed (TestCase::__construct()
+     is final), test classes renamed to match their file names and
+     assertRegexp() replaced by assertMatchesRegularExpression()
+CHG: AgaviPhpUnitTestCase::assertTag() and ::assertNotTag() are kept as
+     compatibility helpers, since PHPUnit removed them in version 4.0
+
+FIX: Fix PHP 8 incompatibilities in the test suite: string concatenation
+     with "+", DivisionByZeroError in AgaviToolkitTest and the changed
+     output of highlight_string() in AgaviException::highlightString()
