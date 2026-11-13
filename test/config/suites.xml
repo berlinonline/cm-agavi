@@ -19,7 +19,6 @@
 			</suite>
 			<suite name="Date">
 				<include>unit/date/.*Test.php</include>
-				<exclude>BaseCalendarTest.php</exclude>
 			</suite>
 			<suite name="Exception_">
 				<!-- Setting suite name to "Exception" causes a weird issue: -->
@@ -74,7 +73,6 @@
 			</suite>
 			<suite name="Validator">
 				<include>unit/validator/.*Test.php</include>
-				<exclude>BaseValidatorTest.php</exclude>
 			</suite>
 			<suite name="View">
 				<include>unit/view/.*Test.php</include>

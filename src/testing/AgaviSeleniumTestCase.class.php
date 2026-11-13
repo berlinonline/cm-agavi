@@ -17,6 +17,9 @@
  * AgaviSeleniumTestCase is the base class for all selenium testcases and provides
  * the necessary assertions
  *
+ * phpunit/phpunit-selenium only supports PHPUnit 9 and earlier. When the
+ * extension is not available the base class falls back to AgaviFlowTestCase,
+ * so that existing test suites still work without remote browser support.
  *
  * @package    agavi
  * @subpackage testing
@@ -28,6 +31,12 @@
  *
  * @version    $Id$
  */
-abstract class AgaviSeleniumTestCase extends PHPUnit\Extensions\Selenium2TestCase implements AgaviIRemoteTestCase
-{
+if(class_exists('PHPUnit\Extensions\Selenium2TestCase')) {
+	abstract class AgaviSeleniumTestCase extends PHPUnit\Extensions\Selenium2TestCase implements AgaviIRemoteTestCase
+	{
+	}
+} else {
+	abstract class AgaviSeleniumTestCase extends AgaviFlowTestCase implements AgaviIRemoteTestCase
+	{
+	}
 }

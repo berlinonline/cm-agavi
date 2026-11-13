@@ -177,7 +177,7 @@ abstract class AgaviViewTestCase extends AgaviFragmentTestCase
 	protected function assertNotHandlesOutputType($method, $acceptGeneric = false, $message = '')
 	{
 		$viewInstance = $this->createViewInstance();
-		$constraint = self::logicalNot(new AgaviConstraintViewHandlesOutputType($viewInstance, $acceptGeneric));
+		$constraint = new PHPUnit\Framework\Constraint\Operator\LogicalNot(new AgaviConstraintViewHandlesOutputType($viewInstance, $acceptGeneric));
 		
 		self::assertThat($method, $constraint, $message);
 	}

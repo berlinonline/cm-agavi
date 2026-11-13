@@ -1,5 +1,8 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 class AgaviContextTest extends AgaviPhpUnitTestCase
 {
 	public function testGetInstance()
@@ -29,9 +32,7 @@ class AgaviContextTest extends AgaviPhpUnitTestCase
 		$this->assertSame('test1', AgaviContext::getInstance('test1')->getName());
 	}
 	
-	/**
-	 * @dataProvider dataGetModel
-	 */
+	#[DataProvider('dataGetModel')]
 	public function testGetModel($modelName, $className, $isSingleton, $module = null)
 	{
 		$ctx = AgaviContext::getInstance();
@@ -46,7 +47,7 @@ class AgaviContextTest extends AgaviPhpUnitTestCase
 		}
 	}
 	
-	public function dataGetModel() {
+	public static function dataGetModel() {
 		return array(
 			'global normal model' => array('ContextTest', 'ContextTestModel', false),
 			'global singleton model' => array('ContextTestSingleton', 'ContextTestSingletonModel', true),
@@ -72,27 +73,27 @@ class AgaviContextTest extends AgaviPhpUnitTestCase
 	}
 
 	/**
-	 * @runInSeparateProcess
 	 * @agaviIsolationEnvironment testing-use_database_off
 	 */
+	#[RunInSeparateProcess]
 	public function testGetDatabaseManagerOff()
 	{
 		$this->assertNull(AgaviContext::getInstance()->getDatabaseManager());
 	}
 
 	/**
-	 * @runInSeparateProcess
 	 * @agaviIsolationEnvironment testing-use_database_on
 	 */
+	#[RunInSeparateProcess]
 	public function testGetDatabaseManagerOn()
 	{
 		$this->assertInstanceOf('AgaviDatabaseManager', AgaviContext::getInstance()->getDatabaseManager());
 	}
 	
 	/**
-	 * @runInSeparateProcess
 	 * @agaviIsolationEnvironment testing-use_security_off
 	 */
+	#[RunInSeparateProcess]
 	public function testGetUserSecurityOff()
 	{
 		$this->assertInstanceOf('AgaviUser', AgaviContext::getInstance()->getUser());
@@ -100,27 +101,27 @@ class AgaviContextTest extends AgaviPhpUnitTestCase
 	}
 
 	/**
-	 * @runInSeparateProcess
 	 * @agaviIsolationEnvironment testing-use_security_on
 	 */
+	#[RunInSeparateProcess]
 	public function testGetUserSecurityOn()
 	{
 		$this->assertInstanceOf('AgaviSecurityUser', AgaviContext::getInstance()->getUser());
 	}
 
 	/**
-	 * @runInSeparateProcess
 	 * @agaviIsolationEnvironment testing-use_translation_off
 	 */
+	#[RunInSeparateProcess]
 	public function testGetTranslationManagerOff()
 	{
 		$this->assertNull(AgaviContext::getInstance()->getTranslationManager());
 	}
 
 	/**
-	 * @runInSeparateProcess
 	 * @agaviIsolationEnvironment testing-use_logging_on
 	 */
+	#[RunInSeparateProcess]
 	public function testGetTranslationManagerOn()
 	{
 		$this->assertInstanceOf('AgaviTranslationManager', AgaviContext::getInstance()->getTranslationManager());

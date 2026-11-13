@@ -52,7 +52,7 @@ class AgaviConstraintActionHandlesMethod extends AgaviBaseConstraintBecausePhpun
 	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
 	 * @since      1.0.7
 	 */
-	public function matches($other)
+	protected function matches(mixed $other): bool
 	{
 		$executeMethod = 'execute' . $other;
 		if(is_callable(array($this->actionInstance, $executeMethod)) || ($this->acceptGeneric && is_callable(array($this->actionInstance, 'execute')))) {
@@ -70,7 +70,7 @@ class AgaviConstraintActionHandlesMethod extends AgaviBaseConstraintBecausePhpun
 	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
 	 * @since      1.0.0
 	 */
-	public function toString()
+	public function toString(): string
 	{
 		return sprintf(
 			'%1$s handles method',
@@ -82,29 +82,19 @@ class AgaviConstraintActionHandlesMethod extends AgaviBaseConstraintBecausePhpun
 	 * Returns a custom error description.
 	 * 
 	 * @param      mixed  Value or object to evaluate.
-	 * @param      string The original description.
-	 * @param      bool   true if the constraint was negated.
 	 * 
 	 * @return     string The error description.
 	 * 
 	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
 	 * @since      1.0.0
 	 */
-	protected function customFailureDescription($other, $description, $not)
+	protected function additionalFailureDescription(mixed $other): string
 	{
-		if($not) {
-			return sprintf(
-				'Failed asserting that %1$s does not handle method "%2$s".',
-				get_class($this->actionInstance),
-				$other
-			);
-		} else {
-			return sprintf(
-				'Failed asserting that %1$s handles method "%2$s".',
-				get_class($this->actionInstance),
-				$other
-			);
-		}
+		return sprintf(
+			'Failed asserting that %1$s handles method "%2$s".',
+			get_class($this->actionInstance),
+			$other
+		);
 	}
 }
 ?>

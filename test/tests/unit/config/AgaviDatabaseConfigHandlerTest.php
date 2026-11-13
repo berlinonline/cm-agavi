@@ -1,4 +1,5 @@
 <?php
+
 require_once(__DIR__ . '/ConfigHandlerTestBase.php');
 
 class DCHTestDatabase
@@ -16,8 +17,9 @@ class AgaviDatabaseConfigHandlerTest extends ConfigHandlerTestBase
 	protected $databases;
 	protected $defaultDatabaseName;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->databases = array();
 	}
 	
@@ -83,10 +85,8 @@ class AgaviDatabaseConfigHandlerTest extends ConfigHandlerTestBase
 		$this->assertSame('test1', $this->defaultDatabaseName);
 	}
 	
-	/**
-	 * @expectedException AgaviConfigurationException
-	 */
 	public function testNonExistentDefault() {
+		$this->expectException(AgaviConfigurationException::class);
 		$this->loadTestConfig('nonexistent-default');
 	}
 }

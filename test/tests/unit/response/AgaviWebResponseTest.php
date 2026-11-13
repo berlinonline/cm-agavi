@@ -1,5 +1,7 @@
 <?php
 
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 class TestAgaviWebResponse extends AgaviWebResponse
 {
 	protected function sendHttpResponseHeaders(AgaviOutputType $outputType = null)
@@ -23,8 +25,9 @@ class AgaviWebResponseTest extends AgaviUnitTestCase
 	 */
 	private $_r = null;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_r = new TestAgaviWebResponse();
 		$this->_r->initialize($this->getContext());
 	}
@@ -209,9 +212,7 @@ class AgaviWebResponseTest extends AgaviUnitTestCase
 		$this->assertEquals($info_ex, $r->getCookie('cookieName2'));
 	}
 	
-	/** 
-	 * @runInSeparateProcess
-	 */
+	#[RunInSeparateProcess]
 	public function testCookieEncoding()
 	{
 		if(!extension_loaded('xdebug')) {
@@ -243,9 +244,7 @@ class AgaviWebResponseTest extends AgaviUnitTestCase
 		$this->assertEquals('my%01value', $encodedCookieValues['customCookie']);
 	}
 	
-	/** 
-	 * @runInSeparateProcess
-	 */
+	#[RunInSeparateProcess]
 	public function testRawCookieEncoding()
 	{
 		if(!extension_loaded('xdebug')) {

@@ -158,7 +158,7 @@ abstract class AgaviActionTestCase extends AgaviFragmentTestCase
 	protected function assertNotHandlesMethod($method, $acceptGeneric = true, $message = '')
 	{
 		$actionInstance = $this->createActionInstance();
-		$constraint = self::logicalNot(new AgaviConstraintActionHandlesMethod($actionInstance, $acceptGeneric));
+		$constraint = new PHPUnit\Framework\Constraint\Operator\LogicalNot(new AgaviConstraintActionHandlesMethod($actionInstance, $acceptGeneric));
 		
 		self::assertThat($method, $constraint, $message);
 	}

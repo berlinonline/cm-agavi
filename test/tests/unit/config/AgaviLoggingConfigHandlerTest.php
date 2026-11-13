@@ -1,4 +1,6 @@
 <?php
+
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 require_once(__DIR__ . '/ConfigHandlerTestBase.php');
 
 class TestLogger extends AgaviLogger
@@ -63,8 +65,9 @@ class AgaviLoggingConfigHandlerTest extends ConfigHandlerTestBase
 {
 	protected $context;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->context = AgaviContext::getInstance();
 	}
 
@@ -88,9 +91,7 @@ class AgaviLoggingConfigHandlerTest extends ConfigHandlerTestBase
 		return $this->context->getLoggerManager()->setDefaultLoggerName($name);
 	}
 	
-	/**
-	 * @runInSeparateProcess
-	 */
+	#[RunInSeparateProcess]
 	public function testLoggingConfigHandler()
 	{
 		$document = $this->parseConfiguration(

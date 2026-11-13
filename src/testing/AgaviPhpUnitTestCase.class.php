@@ -13,16 +13,21 @@
 // |   End:                                                                    |
 // +---------------------------------------------------------------------------+
 
-use PHPUnit\Framework\Exception;
-use PHPUnit\Framework\Test;
+use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Framework\TestCase;
-use PHPUnit\Util\Blacklist;
-use PHPUnit\Util\GlobalState;
-use SebastianBergmann\Template\Template;
+use PHPUnit\Metadata\Parser\AttributeParser;
+use PHPUnit\TextUI\Configuration\Registry as ConfigurationRegistry;
+use SebastianBergmann\GlobalState\Snapshot;
 
 /**
  * AgaviPhpUnitTestCase is the base class for all Agavi Testcases.
  *
+ * Since PHPUnit 10 metadata is no longer read from docblock annotations but
+ * from attributes only. Agavi's own annotations (agaviIsolationEnvironment,
+ * agaviIsolationDefaultContext, agaviClearIsolationCache, agaviBootstrap,
+ * agaviDispatchScriptName, agaviRequestMethod and agaviRoutingInput) are
+ * therefore still read from the docblocks by this class, while all PHPUnit
+ * related metadata has to be declared using PHPUnit attributes.
  *
  * @package    agavi
  * @subpackage testing
@@ -52,27 +57,40 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 	protected $clearIsolationCache = false;
 
 	/**
-	 * @var         string store the dataName since we can't access it from PHPUnit\Framework\TestCase.
+	 * @var         array cache for the parsed Agavi annotations
 	 */
-	protected $myDataName;
-
 	private static $annotationCache = array();
 
 	/**
-	 * Constructs a test case with the given name.
-	 *
-	 * @param        string
-	 * @param        array
-	 * @param        string
-	 *
-	 * @since        1.1.0
+	 * @var        array the files that declare abstract test classes
 	 */
-	public function __construct($name = NULL, array $data = array(), $dataName = '')
-	{
-		parent::__construct($name, $data, $dataName);
-		$this->myDataName = $dataName;
-	}
+	private static $abstractTestFiles = array();
 
+	/**
+	 * @var         Parser the PHPUnit metadata parser used to determine whether
+	 *                     PHPUnit already runs this test in a separate process
+	 */
+	private static $metadataParser;
+
+	/**
+	 * Apply the Agavi isolation settings before each test.
+	 *
+	 * Inside an isolated process the settings depend on the test that is about
+	 * to run, so they are applied here rather than in the bootstrap script.
+	 *
+	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
+	 * @since      1.1.0
+	 */
+	protected function setUp(): void
+	{
+		parent::setUp();
+
+		if(!$this->isInIsolation()) {
+			return;
+		}
+
+		self::applyIsolationSettings($this);
+	}
 
 	/**
 	 * set the environment to bootstrap in isolated tests
@@ -225,12 +243,9 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 				$file = $interface->getFileName();
 				$requires = array_merge($requires, $this->getClassDependendFiles($interface, $isBlacklisted));
 			}
-			if(is_callable(array($reflectionClass, 'getTraits'))) {
-				// FIXME: remove check after bumping php requirement to 5.4
-				foreach($reflectionClass->getTraits() as $trait) {
-					$file = $trait->getFileName();
-					$requires = array_merge($requires, $this->getClassDependendFiles($trait, $isBlacklisted));
-				}
+			foreach($reflectionClass->getTraits() as $trait) {
+				$file = $trait->getFileName();
+				$requires = array_merge($requires, $this->getClassDependendFiles($trait, $isBlacklisted));
 			}
 			$reflectionClass = $reflectionClass->getParentClass();
 		}
@@ -256,34 +271,25 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 		$reflectionClass = new ReflectionClass(get_class($this));
 		$testFile = $reflectionClass->getFileName();
 
-		$getDeclaredFuncs = array('get_declared_classes', 'get_declared_interfaces');
-		if(version_compare(PHP_VERSION, '5.4', '>=')) {
-			$getDeclaredFuncs[] = 'get_declared_traits';
+		// PHPUnit's own files are irrelevant for the isolated process, they are
+		// loaded by PHPUnit's process isolation template itself.
+		$phpUnitFiles = array();
+		$snapshot = new Snapshot(null, false, false, false, false, false, false, false, false, true);
+		foreach($snapshot->includedFiles() as $includedFile) {
+			$phpUnitFiles[$includedFile] = true;
 		}
-		foreach($getDeclaredFuncs as $getDeclaredFunc) {
+
+		$isBlacklisted = function($file) use ($testFile, $phpUnitFiles) {
+			return $file === $testFile || isset($phpUnitFiles[$file]);
+		};
+
+		foreach(array('get_declared_classes', 'get_declared_interfaces', 'get_declared_traits') as $getDeclaredFunc) {
 			foreach($getDeclaredFunc() as $name) {
 				$reflectionClass = new ReflectionClass($name);
 				if($testFile === $reflectionClass->getFileName()) {
 					$classesInTest[] = $name;
 				}
 			}
-		}
-
-		// FIXME: added by phpunit 4.x
-		if(class_exists(Blacklist::class)) {
-			$blacklist = new Blacklist;
-			$isBlacklisted = function($file) use ($testFile, $blacklist) {
-				return $file === $testFile || $blacklist->isBlacklisted($file);
-			};
-		} elseif(is_callable(array(GlobalState::class, 'phpunitFiles'))) {
-			$blacklist = GlobalState::phpunitFiles();
-			$isBlacklisted = function($file) use ($testFile, $blacklist) {
-				return $file === $testFile || isset($blacklist[$file]);
-			};
-		} else {
-			$isBlacklisted = function($file) use ($testFile) {
-				return $file === $testFile;
-			};
 		}
 
 		$classesToFile = array('AgaviTesting' => realpath(__DIR__ . '/AgaviTesting.class.php'));
@@ -294,87 +300,19 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 			);
 		}
 
-		return $classesToFile;
-	}
-
-	/**
-	 * Performs custom preparations on the process isolation template.
-	 *
-	 * @param        Text_Template $template
-	 *
-	 * @author       Felix Gilcher <felix.gilcher@bitextender.com>
-	 * @since        1.0.2
-	*/
-	protected function prepareTemplate(Template $template)
-	{
-		// FIXME: workaround for php unit bug (https://github.com/sebastianbergmann/phpunit/pull/1338)
-		$template->setVar(array(
-			'dataName' => "'.(" . var_export($this->myDataName, true) . ").'"
-		));
-
-		// FIXME: if we have full composer autoloading we can remove this
-		// we need to restore the included files even without global state, since otherwise
-		// the agavi test class files would be missing.
-		// We can't write include()s directly since Agavi possibly get's bootstrapped later
-		// in the process (but before the test instance is created) and if we'd load any
-		// files which are being loaded by the bootstrap process chaos would ensue since
-		// the bootstrap process uses plain include()s without _once
-		$fileAutoloader = sprintf('
-			spl_autoload_register(function($name) {
-				$classMap = %s;
-				if(isset($classMap[$name])) {
-					include($classMap[$name]);
-				}
-			});
-		', var_export($this->getDependendClasses(), true));
-
-		// these constants are either used by out bootstrap wrapper script
-		// (AGAVI_TESTING_ORIGINAL_PHPUNIT_BOOTSTRAP) or can be used by the user's
-		// bootstrap script (AGAVI_TESTING_IN_SEPERATE_PROCESS)
-		$constants = sprintf('
-			define("AGAVI_TESTING_IN_SEPERATE_PROCESS", true);
-			define("AGAVI_TESTING_ORIGINAL_PHPUNIT_BOOTSTRAP", %s);
-			',
-			var_export(isset($GLOBALS["__PHPUNIT_BOOTSTRAP"]) ? $GLOBALS["__PHPUNIT_BOOTSTRAP"] : null, true)
-		);
-
-
-		$isolatedTestSettings = array(
-			'environment' => $this->getIsolationEnvironment(),
-			'defaultContext' => $this->getIsolationDefaultContext(),
-			'clearCache' => $this->getClearCache(),
-			'bootstrap' => $this->doBootstrap(),
-		);
-		$globals = sprintf('
-			$GLOBALS["AGAVI_TESTING_CONFIG"] = %s;
-			$GLOBALS["AGAVI_TESTING_ISOLATED_TEST_SETTINGS"] = %s;
-			$GLOBALS["__PHPUNIT_BOOTSTRAP"] = %s;
-			',
-			var_export(AgaviConfig::toArray(), true),
-			var_export($isolatedTestSettings, true),
-			var_export(__DIR__ . '/scripts/IsolatedBootstrap.php', true)
-		);
-
-		if(!$this->preserveGlobalState) {
-			$template->setVar(array(
-				'included_files' => $fileAutoloader,
-				'constants' => $constants,
-				'globals' => $globals,
-			));
-		} else {
-			// HACK: oh great, text/template doesn't expose the already set variables, but we need to modify
-			// them instead of overwriting them. So let's use the reflection to the rescue here.
-			$reflected = new ReflectionObject($template);
-			$property = $reflected->getProperty('values');
-			$property->setAccessible(true);
-			$oldVars = $property->getValue($template);
-			$template->setVar(array(
-				'included_files' => $fileAutoloader,
-				'constants' => $oldVars['constants'] . PHP_EOL . $constants,
-				'globals' => $oldVars['globals'] . PHP_EOL . $globals,
-			));
-
+		// abstract base classes of other test files are not part of the class
+		// hierarchy of this test, but they are required by the test files that
+		// extend them
+		$reflectionClass = new ReflectionClass(get_class($this));
+		while($reflectionClass) {
+			$parentFile = $reflectionClass->getFileName();
+			if($parentFile && is_file($parentFile) && !isset($classesToFile[$reflectionClass->getName()])) {
+				$classesToFile[$reflectionClass->getName()] = $parentFile;
+			}
+			$reflectionClass = $reflectionClass->getParentClass();
 		}
+
+		return $classesToFile;
 	}
 
 	/**
@@ -400,7 +338,7 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 	}
 
 	/**
-	 * Returns the annotations for this test.
+	 * Returns the Agavi annotations for this test.
 	 *
 	 * @return array
 	 */
@@ -408,7 +346,7 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 	{
 		return self::parseTestMethodAnnotations(
 			get_class($this),
-			$this->getName()
+			$this->name()
 		);
 	}
 
@@ -457,6 +395,225 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 		}
 
 		return $annotations;
+	}
+
+	/**
+	 * Determine whether PHPUnit runs this test in a separate process, either
+	 * because of the test itself, its class or the whole test run.
+	 *
+	 * @return     bool True if PHPUnit will isolate this test.
+	 *
+	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
+	 * @since      1.1.0
+	 */
+	protected function isRunInSeparateProcess()
+	{
+		if($this->runsTestInSeparateProcess() || $this->isInIsolation()) {
+			return true;
+		}
+
+		if(self::$metadataParser === null) {
+			self::$metadataParser = new AttributeParser(EventFacade::emitter());
+		}
+
+		$metadata = self::$metadataParser->forClassAndMethod(get_class($this), $this->name());
+
+		return $metadata->isRunInSeparateProcess()->isNotEmpty() || $metadata->isRunTestsInSeparateProcesses()->isNotEmpty();
+	}
+
+	/**
+	 * Prepare the PHPUnit process isolation template with the Agavi specific
+	 * settings.
+	 *
+	 * PHPUnit 10 and later no longer expose the template object, so the
+	 * additional code is injected into the isolated process by prepending it to
+	 * the PHPUnit bootstrap script that is loaded in the isolated process (see
+	 * scripts/IsolatedBootstrap.php).
+	 *
+	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
+	 * @since      1.0.2
+	 */
+	public static function prepareIsolation(AgaviPhpUnitTestCase $test): void
+	{
+		if(!$test->isRunInSeparateProcess()) {
+			return;
+		}
+
+		$test->writeIsolationSettings();
+	}
+
+	/**
+	 * Apply the Agavi specific settings inside the isolated process.
+	 *
+	 * The bootstrap of the isolated process only loads the base configuration.
+	 * The settings that depend on the test (environment, default context,
+	 * cache clearing and whether Agavi should be bootstrapped at all) are
+	 * applied when the preparation of the test starts.
+	 *
+	 * @param      AgaviPhpUnitTestCase The test case that is about to run.
+	 *
+	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
+	 * @since      1.1.0
+	 */
+	public static function applyIsolationSettings(AgaviPhpUnitTestCase $test): void
+	{
+		if(!$test->isRunInSeparateProcess()) {
+			return;
+		}
+
+		$environment = $test->getIsolationEnvironment();
+		$defaultContext = $test->getIsolationDefaultContext();
+		$clearCache = $test->getClearCache();
+		$bootstrap = $test->doBootstrap();
+
+		if($clearCache) {
+			AgaviToolkit::clearCache();
+		}
+
+		if($bootstrap) {
+			if(isset($GLOBALS['AGAVI_TESTING_PARENT_CONFIG'])) {
+				AgaviConfig::fromArray($GLOBALS['AGAVI_TESTING_PARENT_CONFIG']);
+			}
+			if($environment === null) {
+				$environment = AgaviConfig::get('testing.environment');
+			}
+			AgaviTesting::bootstrap($environment);
+		}
+
+		if($defaultContext !== null) {
+			AgaviConfig::set('core.default_context', $defaultContext);
+		}
+	}
+
+	/**
+	 * Write the Agavi specific settings for the isolated process.
+	 *
+	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
+	 * @since      1.1.0
+	 */
+	protected function writeIsolationSettings(): void
+	{
+
+		// We need to restore the included files even without global state, since
+		// otherwise the agavi test class files would be missing. We can't write
+		// include()s directly since Agavi possibly gets bootstrapped later in the
+		// process (but before the test instance is created) and if we'd load any
+		// files which are being loaded by the bootstrap process chaos would ensue
+		// since the bootstrap process uses plain include()s without _once
+		$fileAutoloader = sprintf(
+			'spl_autoload_register(function($name) {' . PHP_EOL .
+			'	$classMap = %s;' . PHP_EOL .
+			'	if(isset($classMap[$name])) {' . PHP_EOL .
+			'		include($classMap[$name]);' . PHP_EOL .
+			'	}' . PHP_EOL .
+			'});',
+			var_export($this->getDependendClasses(), true)
+		);
+
+		// these constants are either used by our bootstrap wrapper script
+		// (AGAVI_TESTING_ORIGINAL_PHPUNIT_BOOTSTRAP) or can be used by the user's
+		// bootstrap script (AGAVI_TESTING_IN_SEPERATE_PROCESS)
+		$constants = sprintf(
+			'define("AGAVI_TESTING_IN_SEPERATE_PROCESS", true);' . PHP_EOL .
+			'define("AGAVI_TESTING_ORIGINAL_PHPUNIT_BOOTSTRAP", %s);',
+			var_export($this->getOriginalBootstrap(), true)
+		);
+
+		$isolatedTestSettings = array(
+			'environment' => $this->getIsolationEnvironment(),
+			'defaultContext' => $this->getIsolationDefaultContext(),
+			'clearCache' => $this->getClearCache(),
+			'bootstrap' => $this->doBootstrap(),
+		);
+		$globals = sprintf(
+			'$GLOBALS["AGAVI_TESTING_CONFIG"] = %s;' . PHP_EOL .
+			'$GLOBALS["AGAVI_TESTING_ISOLATED_TEST_SETTINGS"] = %s;' . PHP_EOL .
+			'$GLOBALS["__PHPUNIT_BOOTSTRAP"] = %s;',
+			var_export(AgaviConfig::toArray(), true),
+			var_export($isolatedTestSettings, true),
+			var_export(__DIR__ . '/scripts/IsolatedBootstrap.php', true)
+		);
+
+		$code = '<?php' . PHP_EOL . PHP_EOL . $fileAutoloader . PHP_EOL . PHP_EOL . $constants . PHP_EOL . PHP_EOL . $globals . PHP_EOL;
+
+		$script = tempnam(sys_get_temp_dir(), 'agavi-isolation-');
+		file_put_contents($script, $code);
+
+		// PHPUnit only passes global variables to the isolated process when
+		// global state is preserved, so the Agavi specific settings are passed
+		// through a file in the temporary directory instead. The name contains
+		// the process id of the parent process, so that parallel test runs do
+		// not interfere with each other.
+		$settingsFile = sys_get_temp_dir() . DIRECTORY_SEPARATOR . 'agavi-isolation-' . getmypid() . '.ser';
+		file_put_contents($settingsFile, serialize(array(
+			'config' => AgaviConfig::toArray(),
+			'settings' => $isolatedTestSettings,
+			'bootstrap' => $this->getOriginalBootstrap(),
+			'script' => $script,
+			'abstractTestFiles' => self::getAbstractTestFiles(),
+		)));
+
+		putenv('AGAVI_TESTING_ISOLATION=' . $settingsFile);
+		$_ENV['AGAVI_TESTING_ISOLATION'] = $settingsFile;
+		$_SERVER['AGAVI_TESTING_ISOLATION'] = $settingsFile;
+	}
+
+	/**
+	 * Register a file that declares an abstract test class.
+	 *
+	 * Abstract test classes are not part of a test suite, but they are required
+	 * by the test files that extend them, so they have to be loaded in the
+	 * isolated process as well.
+	 *
+	 * @param      string The path to the file.
+	 *
+	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
+	 * @since      1.1.0
+	 */
+	public static function registerAbstractTestFile($file)
+	{
+		self::$abstractTestFiles[realpath($file)] = true;
+	}
+
+	/**
+	 * Get the files that declare abstract test classes.
+	 *
+	 * @return     array The paths to the files.
+	 *
+	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
+	 * @since      1.1.0
+	 */
+	public static function getAbstractTestFiles()
+	{
+		return array_keys(self::$abstractTestFiles);
+	}
+
+	/**
+	 * Determine the bootstrap script of the current PHPUnit run.
+	 *
+	 * @return     string|null The path to the original bootstrap script.
+	 *
+	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
+	 * @since      1.1.0
+	 */
+	private function getOriginalBootstrap()
+	{
+		$bootstrap = null;
+
+		try {
+			$configuration = ConfigurationRegistry::get();
+			if($configuration->hasBootstrap()) {
+				$bootstrap = $configuration->bootstrap();
+			}
+		} catch(Throwable $e) {
+			// no configuration available, fall back to the global
+		}
+
+		if($bootstrap === null && isset($GLOBALS['__PHPUNIT_BOOTSTRAP'])) {
+			$bootstrap = $GLOBALS['__PHPUNIT_BOOTSTRAP'];
+		}
+
+		return $bootstrap;
 	}
 
 	/**
@@ -588,18 +745,17 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 	 * XML load strategy.  It is true by default, which assumes the HTML
 	 * load strategy.  In many cases, this will be acceptable for XML as well.
 	 *
+	 * This assertion was removed from PHPUnit in version 4.0, Agavi keeps it
+	 * for backwards compatibility of existing test suites.
+	 *
 	 * @param array  $matcher
 	 * @param string $actual
 	 * @param string $message
 	 * @param bool   $isHtml
 	 * @since  Method available since Release 3.3.0
-	 * @deprecated
-	 * @codeCoverageIgnore
 	 */
 	public static function assertTag($matcher, $actual, $message = '', $isHtml = true)
 	{
-		trigger_error(__METHOD__ . ' is deprecated', E_USER_DEPRECATED);
-
 		$dom     = self::load($actual, $isHtml);
 		$tags    = self::findNodes($dom, $matcher, $isHtml);
 		$matched = count($tags) > 0 && $tags[0] instanceof DOMNode;
@@ -613,18 +769,17 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 	 * Rather than asserting that $matcher results in a match, it asserts that
 	 * $matcher does not match.
 	 *
+	 * This assertion was removed from PHPUnit in version 4.0, Agavi keeps it
+	 * for backwards compatibility of existing test suites.
+	 *
 	 * @param array  $matcher
 	 * @param string $actual
 	 * @param string $message
 	 * @param bool   $isHtml
 	 * @since  Method available since Release 3.3.0
-	 * @deprecated
-	 * @codeCoverageIgnore
 	 */
 	public static function assertNotTag($matcher, $actual, $message = '', $isHtml = true)
 	{
-		trigger_error(__METHOD__ . ' is deprecated', E_USER_DEPRECATED);
-
 		$dom     = self::load($actual, $isHtml);
 		$tags    = self::findNodes($dom, $matcher, $isHtml);
 		$matched = count($tags) > 0 && $tags[0] instanceof DOMNode;
@@ -728,6 +883,7 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 		);
 
 		$filtered = array();
+		$nodes    = array();
 		$options  = self::assertValidKeys($options, $valid);
 
 		// find the element by id
@@ -930,7 +1086,7 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 			foreach ($nodes as $node) {
 				$parent = $node->parentNode;
 
-				while ($parent->nodeType != XML_HTML_DOCUMENT_NODE) {
+				while ($parent && $parent->nodeType != XML_HTML_DOCUMENT_NODE) {
 					if ($parent === $ancestorNode) {
 						$filtered[] = $node;
 					}
@@ -979,6 +1135,7 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 
 			foreach ($nodes as $node) {
 				$childNodes = $node->childNodes;
+				$children   = array();
 
 				foreach ($childNodes as $childNode) {
 					if ($childNode->nodeType !== XML_CDATA_SECTION_NODE &&
@@ -1105,7 +1262,7 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 			}
 
 			if ($filename != '') {
-				throw new Exception(
+				throw new \PHPUnit\Framework\Exception(
 				  sprintf(
 					'Could not load "%s".%s',
 
@@ -1114,7 +1271,7 @@ abstract class AgaviPhpUnitTestCase extends TestCase
 				  )
 				);
 			} else {
-				throw new Exception($message);
+				throw new \PHPUnit\Framework\Exception($message);
 			}
 		}
 

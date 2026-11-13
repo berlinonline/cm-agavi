@@ -1,5 +1,7 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class AgaviBooleanValidatorTest extends AgaviUnitTestCase
 {
 
@@ -8,14 +10,13 @@ class AgaviBooleanValidatorTest extends AgaviUnitTestCase
 	 */
 	protected $vm;
 	
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->vm = $this->getContext()->createInstanceFor('validation_manager');
 	}
 	
-	/**
-	 * @dataProvider validValues
-	 */
+	#[DataProvider('validValues')]
 	public function testAccept($value, $expectedResult)
 	{
 		$validator = $this->vm->createValidator('AgaviBooleanValidator', array('bool'), array('invalid argument'), array());
@@ -25,7 +26,7 @@ class AgaviBooleanValidatorTest extends AgaviUnitTestCase
 		$this->assertEquals($expectedResult, $rd->getParameter('bool'), 'Failed asserting that the validated value is the expected value');
 	}
 
-	public function validValues() {
+	public static function validValues() {
 		
 		return array(
 			'yes' => array('yes', true),
@@ -44,9 +45,7 @@ class AgaviBooleanValidatorTest extends AgaviUnitTestCase
 		
 	}
 	
-	/**
-	 * @dataProvider invalidValues
-	 */
+	#[DataProvider('invalidValues')]
 	public function testNotAccept($value)
 	{
 		$validator = $this->vm->createValidator('AgaviBooleanValidator', array('bool'), array('invalid argument'), array('export' => 'exported'));
@@ -57,7 +56,7 @@ class AgaviBooleanValidatorTest extends AgaviUnitTestCase
 		$this->assertEquals($value, $rd->getParameter('bool'), 'Failed asserting that the validated value is the original value');
 	}
 	
-	public function invalidValues() {
+	public static function invalidValues() {
 		return array(
 			'nä' => array('nä'),
 			'nicht doch' => array('nicht doch'), 

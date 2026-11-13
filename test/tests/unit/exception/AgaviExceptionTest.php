@@ -1,8 +1,10 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class AgaviExceptionTest extends AgaviUnitTestCase
 {
-	public function highlightSnippets()
+	public static function highlightSnippets()
 	{
 		return array(
 			'ticket1240' => array(
@@ -44,9 +46,7 @@ ob_end_clean();
 		);
 	}
 	
-	/**
-	 * @dataProvider highlightSnippets
-	 */
+	#[DataProvider('highlightSnippets')]
 	public function testFoo($code)
 	{
 		$highlighted = AgaviException::highlightString($code);

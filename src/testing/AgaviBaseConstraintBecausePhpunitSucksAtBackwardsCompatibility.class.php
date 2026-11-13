@@ -14,11 +14,13 @@
 // +---------------------------------------------------------------------------+
 
 use PHPUnit\Framework\Constraint\Constraint;
-use PHPUnit\Runner\Version;
 
 /**
- * Base constraint that caters for breaking changes between PHPUnit 3.5 and 3.6.
- * Concrete constraints must implement match().
+ * Base constraint for all Agavi constraints.
+ *
+ * Historically this class catered for the breaking changes between PHPUnit
+ * 3.5 and 3.6. Since PHPUnit 10 the constraint API is stable, so all that is
+ * left is a common base class for Agavi's own constraints.
  *
  * @package    agavi
  * @subpackage testing
@@ -32,24 +34,4 @@ use PHPUnit\Runner\Version;
  */
 abstract class AgaviBaseConstraintBecausePhpunitSucksAtBackwardsCompatibility extends Constraint
 {
-	/**
-	 * Overridden function to cover differences between PHPUnit 3.5 and 3.6.
-	 * Intentionally made final so people have to use match() from now on.
-	 * match() should be abstract really, but isn't, the usual PHPUnit quality...
-	 *
-	 * @param      mixed  The item to evaluate.
-	 * @param      string Additional information about the test (3.6+).
-	 * @param      bool   Whether to return a result or throw an exception (3.6+).
-	 *
-	 * @author     David Zülke <david.zuelke@bitextender.com>
-	 * @since      1.0.7
-	 */
-	public function evaluate($other, string $description = '', bool $returnResult = false): ?bool
-	{
-		if(version_compare(Version::id(), '3.6', '<')) {
-			return $this->matches($other);
-		} else {
-			return parent::evaluate($other, $description, $returnResult);
-		}
-	}
 }

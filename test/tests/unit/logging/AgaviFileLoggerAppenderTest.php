@@ -4,8 +4,9 @@ class AgaviFileLoggerAppenderTest extends AgaviUnitTestCase
 {
 	private $_file, $_fa;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_file = tempnam(AgaviConfig::get('core.cache_dir'), 'AgaviFileLoggerAppenderTest');
 		unlink($this->_file);
 		$this->_fa = new AgaviFileLoggerAppender();
@@ -13,9 +14,10 @@ class AgaviFileLoggerAppenderTest extends AgaviUnitTestCase
 		$this->_fa->setLayout(new AgaviPassthruLoggerLayout());
 	}
 
-	public function tearDown()
+	public function tearDown(): void
 	{
 		@unlink($this->_file);
+		parent::tearDown();
 	}
 
 	public function testInitialize()
@@ -29,7 +31,7 @@ class AgaviFileLoggerAppenderTest extends AgaviUnitTestCase
 	public function testWrite()
 	{
 		$this->_fa->write(new AgaviLoggerMessage('my message'));
-		$this->assertRegexp('/my message/', file_get_contents($this->_file));
+		$this->assertMatchesRegularExpression('/my message/', file_get_contents($this->_file));
 		$this->_fa->shutdown();
 	}
 

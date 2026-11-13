@@ -1,15 +1,14 @@
 <?php
 
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 class AgaviPhpUnitTestCaseDependenciesTestDummy extends SandboxTestingChildClass {} 
 
-/**
- * @runTestsInSeparateProcesses
- */
+#[RunTestsInSeparateProcesses]
 class AgaviPhpUnitTestCaseDependenciesTest extends AgaviPhpUnitTestCase
 {
-	/**
-	 * @preserveGlobalState enabled
-	 */
+	#[PreserveGlobalState(true)]
 	public function testDependenciesAreLoadedWithGlobalState()
 	{
 		// this test is successful as soon as the test runs.
@@ -18,9 +17,7 @@ class AgaviPhpUnitTestCaseDependenciesTest extends AgaviPhpUnitTestCase
 		$this->assertTrue(true);
 	}
 	
-	/**
-	 * @preserveGlobalState disabled
-	 */
+	#[PreserveGlobalState(false)]
 	public function testDependenciesAreLoadedWithoutGlobalState()
 	{
 		// this test is successful as soon as the test runs.

@@ -13,10 +13,6 @@
 // |   End:                                                                    |
 // +---------------------------------------------------------------------------+
 
-use PHPUnit\Framework\TestResult;
-use PHPUnit\Runner\Version;
-use PHPUnit\TextUI\TestRunner;
-use PHPUnit\Util\Filesystem;
 use SebastianBergmann\CodeCoverage\Filter;
 
 /**
@@ -84,7 +80,7 @@ class AgaviTesting
 	 * @param      bool  Whether exit() should be called with an appropriate shell
 	 *                   exit status to indicate success or failures/errors.
 	 *
-	 * @return     TestResult The PHPUnit result object.
+	 * @return     int   The shell exit code (if $exit was false).
 	 *
 	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
 	 * @author     David Zülke <david.zuelke@bitextender.com>
@@ -93,70 +89,28 @@ class AgaviTesting
 	 */
 	public static function dispatch($arguments = array(), $exit = true)
 	{
+		$argv = array_merge(array((string)($_SERVER['argv'][0] ?? 'run-tests.php')), array_map('strval', (array)$arguments));
 
-		$suites = include AgaviConfigCache::checkConfig(AgaviConfig::get('core.testing_dir').'/config/suites.xml');
-		$master_suite = new AgaviTestSuite('Master');
-
-		if(!empty($arguments['include-suite'])) {
-
-			$names = explode(',', $arguments['include-suite']);
-			unset($arguments['include-suite']);
-
-			foreach($names as $name) {
-				if(empty($suites[$name])) {
-					throw new InvalidArgumentException(sprintf('Invalid suite name %1$s.', $name));
-				}
-
-				$master_suite->addTest(self::createSuite($name, $suites[$name]));
-			}
-
-		} else {
-			$excludes = array();
-			if(!empty($arguments['exclude-suite'])) {
-				$excludes = explode(',', $arguments['exclude-suite']);
-				unset($arguments['exclude-suite']);
-			}
-			foreach($suites as $name => $suite) {
-				if(!in_array($name, $excludes)) {
-					$master_suite->addTest(self::createSuite($name, $suite));
-				}
-			}
-		}
-
-		if(version_compare(Version::id(), '3.6', '<')) {
-			// PHP_CodeCoverage_Filter is a singleton
-			$runner = new TestRunner();
-		} else {
-			// PHP_CodeCoverage_Filter instance must be passed to the test runner
-			$runner = new TestRunner(null, self::$codeCoverageFilter);
-		}
-		$result = $runner->run($master_suite, $arguments);
-		if($exit) {
-			// bai
-			exit(self::getExitStatus($result));
-		} else {
-			// return result so calling code can use it
-			return $result;
-		}
+		return AgaviPhpUnitCli::dispatch($argv, $exit);
 	}
 
 	/**
 	 * Compute a shell exit status for the given result.
-	 * Behaves like PHPUnit\TextUI\Command.
+	 * Behaves like PHPUnit\TextUI\Application.
 	 *
-	 * @param      TestResult The test result object.
+	 * @param      \PHPUnit\TestRunner\TestResult\TestResult The test result object.
 	 *
 	 * @return     int The shell exit code.
 	 * @deprecated 1.1.0 Use AgaviPhpUnitCli
 	 */
-	public static function getExitStatus(TestResult $result)
+	public static function getExitStatus($result)
 	{
 		if($result->wasSuccessful()) {
-			return TestRunner::SUCCESS_EXIT;
-		} elseif($result->errorCount()) {
-			return TestRunner::EXCEPTION_EXIT;
+			return 0;
+		} elseif(!$result->hasTests() || $result->hasTestTriggeredPhpunitErrorEvents()) {
+			return 2;
 		} else {
-			return TestRunner::FAILURE_EXIT;
+			return 1;
 		}
 	}
 
@@ -278,7 +232,7 @@ class AgaviTesting
 
 				case '--help':
 					self::showHelp();
-					exit(TestRunner::SUCCESS_EXIT);
+					exit(0);
 					break;
 
 				case '--log-json':

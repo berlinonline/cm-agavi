@@ -1,24 +1,17 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 class AgaviWebRoutingTest extends AgaviPhpUnitTestCase
 {
 	protected $routing;
 	protected $parameters = array('enabled' => true, 'gen_options_presets' => array('redirect' => array('separator' => '&', 'relative' => false)));
 	
-	/**
-	 * Constructs a test case with the given name.
-	 *
-	 * @param  string $name
-	 * @param  array  $data
-	 * @param  string $dataName
-	 */
-	public function __construct($name = NULL, array $data = array(), $dataName = '')
-	{
-		parent::__construct($name, $data, $dataName);
-	}
 	
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$_SERVER['SCRIPT_NAME'] = ''; // takes care of php setting the commandline scriptname in $_SERVER, throwing the routing off guard
 		$this->routing = new AgaviTestingWebRouting();
 		$this->routing->initialize(AgaviContext::getInstance(null), $this->parameters);
@@ -33,8 +26,8 @@ class AgaviWebRoutingTest extends AgaviPhpUnitTestCase
 	}
 	
 	/**
-	 * @runInSeparateProcess
-	 */
+
+	#[RunInSeparateProcess]
 	public function testGenNullDisabled()
 	{
 		$_SERVER['SCRIPT_NAME'] = 'lol.cats';
@@ -385,16 +378,16 @@ class AgaviWebRoutingTest extends AgaviPhpUnitTestCase
 	}
 	
 	/**
-	 * @dataProvider dataTicket358
 	 * 
 	 */
-	public function testTicket358($expected, $data)
+		#[DataProvider('dataTicket358')]
+public function testTicket358($expected, $data)
 	{
 		$url = $this->routing->gen('index', array(), $data);
 		$this->assertEquals($expected, $url);
 	}
 	
-	public function dataTicket358()
+	public static function dataTicket358()
 	{
 		return array(
 			'authority' => array(
@@ -429,15 +422,15 @@ class AgaviWebRoutingTest extends AgaviPhpUnitTestCase
 	
 	/**
 	 * 
-	 * @dataProvider dataTicket365
 	 */
-	public function testTicket365($expected, $data)
+		#[DataProvider('dataTicket365')]
+public function testTicket365($expected, $data)
 	{
 		$url = $this->routing->gen('index', array('data' => $data));
 		$this->assertEquals($expected, $url);
 	}
 	
-	public function dataTicket365()
+	public static function dataTicket365()
 	{
 		return array(
 			'indexed' => array('/?data%5B0%5D=baz&amp;data%5B1%5D=bar', array('baz', 'bar')),

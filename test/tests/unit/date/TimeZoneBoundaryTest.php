@@ -1,11 +1,15 @@
 <?php
 
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 require_once(__DIR__ . '/BaseCalendarTest.php');
 
 /**
  * Ported from ICU:
  *  icu/trunk/source/test/intltest/tzbdtest.cpp r19558
  */
+#[RunTestsInSeparateProcesses]
 class TimeZoneBoundaryTest extends BaseCalendarTest
 {
 	protected $ONE_SECOND;
@@ -20,7 +24,7 @@ class TimeZoneBoundaryTest extends BaseCalendarTest
 	protected $PST_1997_END;
 	protected $INTERVAL;
 
-	public function setUp()
+	public function setUp(): void
 	{
 		parent::setUp();
 		$this->ONE_SECOND = 1000;
@@ -174,8 +178,8 @@ TimeZoneBoundaryTest::showNN(int32_t n)
 	/**
 	 * Test the behavior of SimpleTimeZone at the transition into and out of DST.
 	 * Use a binary search to find boundaries.
-	 * @runInSeparateProcess
 	 */
+	#[RunInSeparateProcess]
 	public function testBoundaries()
 	{
 		$pst = $this->tm->createTimeZone("America/Los_Angeles");

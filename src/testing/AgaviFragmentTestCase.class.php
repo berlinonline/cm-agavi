@@ -34,7 +34,6 @@ abstract class AgaviFragmentTestCase extends AgaviPhpUnitTestCase implements Aga
 	 * @var        string the name of the context to use, null for default context
 	 */
 	protected $contextName = null;
-
 	/**
 	 * @var        string the name of the action to test
 	 */
@@ -54,20 +53,6 @@ abstract class AgaviFragmentTestCase extends AgaviPhpUnitTestCase implements Aga
 	 * @var        AgaviExecutionContainer the container to run the action in
 	 */
 	protected $container;
-
-
-	/**
-	 * Constructs a test case with the given name.
-	 *
-	 * @param  string $name
-	 * @param  array  $data
-	 * @param  string $dataName
-	 */
-	public function __construct($name = NULL, array $data = array(), $dataName = '')
-	{
-		parent::__construct($name, $data, $dataName);
-		$this->setRunTestInSeparateProcess(true);
-	}
 
 
 	/**
@@ -96,6 +81,7 @@ abstract class AgaviFragmentTestCase extends AgaviPhpUnitTestCase implements Aga
 	protected function tearDown(): void
 	{
 		$this->container = null;
+		parent::tearDown();
 	}
 
 	/**
@@ -288,18 +274,15 @@ class %1$s extends %2$s
 	 * @param      string  the attribute name
 	 * @param      string  the attribute namespace
 	 * @param      string  an optional message to display if the test fails
-	 * @param      float   $delta
-	 * @param      integer $maxDepth
-	 * @param      boolean $canonicalizeEol
 	 *
 	 * @see        PHPUnit\Framework\Assert::assertEquals()
 	 *
 	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
 	 * @since      1.0.0
 	 */
-	protected function assertContainerAttributeEquals($expected, $attributeName, $namespace = null, $message = 'Failed asserting that the attribute <%1$s/%2$s> has the value <%3$s>', $delta = 0, $maxDepth = 10, $canonicalizeEol = false)
+	protected function assertContainerAttributeEquals($expected, $attributeName, $namespace = null, $message = 'Failed asserting that the attribute <%1$s/%2$s> has the value <%3$s>')
 	{
-		$this->assertEquals($expected, $this->container->getAttribute($attributeName, $namespace), sprintf($message, $namespace, $attributeName, $expected), $delta, $maxDepth, $canonicalizeEol);
+		$this->assertEquals($expected, $this->container->getAttribute($attributeName, $namespace), sprintf($message, $namespace, $attributeName, $expected));
 	}
 
 	/**

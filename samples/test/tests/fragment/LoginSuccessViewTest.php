@@ -2,14 +2,20 @@
 
 class LoginSuccessViewTest extends AgaviViewTestCase
 {
+	/**
+	 * @var        string the name of the action to test
+	 */
+	protected $actionName = 'Login';
 
-	public function __construct($name = NULL, array $data = array(), $dataName = '')
-	{
-		parent::__construct($name, $data, $dataName);
-		$this->actionName = 'Login';
-		$this->moduleName = 'Default';
-		$this->viewName   = 'Success';
-	}
+	/**
+	 * @var        string the name of the module
+	 */
+	protected $moduleName = 'Default';
+
+	/**
+	 * @var        string the (short) name of the view
+	 */
+	protected $viewName = 'Success';
 	
 	public function testHandlesOutputType()
 	{

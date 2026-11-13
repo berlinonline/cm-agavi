@@ -38,8 +38,9 @@ class AgaviRbacSecurityUserTest extends AgaviUnitTestCase
 {
 	private $_u = null;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_u = new SimpleRbacSecurityUser();
 		$this->_u->initialize($this->getContext());
 	}

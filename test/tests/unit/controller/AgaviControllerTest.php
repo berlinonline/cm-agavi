@@ -1,5 +1,6 @@
 <?php
 
+
 class TestController extends AgaviController
 {
 	public function redirect($to)
@@ -15,8 +16,9 @@ class AgaviControllerTest extends AgaviUnitTestCase
 {
 	protected $_controller = null;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		// ReInitialize the Context between tests to start fresh
 		$this->_context = $this->getContext();
 		$this->_controller = $this->_context->getController();
@@ -55,10 +57,8 @@ class AgaviControllerTest extends AgaviUnitTestCase
 
 	}
 
-	/**
-	 * @expectedException AgaviFileNotFoundException
-	 */
 	public function testGetInvalidActionFromModule() {
+		$this->expectException(AgaviFileNotFoundException::class);
 		$this->_controller->createActionInstance('ControllerTests', 'NonExistant');
 	}
 

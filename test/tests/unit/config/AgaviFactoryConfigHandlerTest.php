@@ -80,16 +80,18 @@ class AgaviFactoryConfigHandlerTest extends ConfigHandlerTestBase
 							$routing,
 							$response;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->conf = AgaviConfig::toArray();
 		$this->factories = array();
 	}
 
-	public function tearDown()
+	public function tearDown(): void
 	{
 		AgaviConfig::clear();
 		AgaviConfig::fromArray($this->conf);
+		parent::tearDown();
 	}
 
 	public function testFactoryConfigHandler()

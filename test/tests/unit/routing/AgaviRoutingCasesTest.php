@@ -1,5 +1,7 @@
 <?php
 
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 class SampleRouting extends AgaviRouting
 {
 	public function setInput($input)
@@ -67,8 +69,9 @@ class AgaviRoutingCasesTest extends AgaviUnitTestCase
 	protected $_config = null;
 	protected $_context = null;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_r = new SampleRouting();
 		$this->_r->initialize($this->getContext());
 	}
@@ -85,7 +88,7 @@ class AgaviRoutingCasesTest extends AgaviUnitTestCase
 		$this->_r->loadTestConfig($this->_config, $this->_context);
 	}
 
-	protected function doTestMatch($input, $routes, $parameters, $message = null)
+	protected function doTestMatch($input, $routes, $parameters, $message = '')
 	{
 		$this->initConfig();
 		$r = $this->_r;
@@ -101,7 +104,7 @@ class AgaviRoutingCasesTest extends AgaviUnitTestCase
 		$this->assertEquals($parameters, $rd->getParameters(), $message);
 	}
 
-	public function doTestGen($url, $route, $params = array(), $options = array(), $message = null)
+	public function doTestGen($url, $route, $params = array(), $options = array(), $message = '')
 	{
 		$result = $this->_r->gen($route, $params, $options);
 		$this->assertEquals($url, $result[0], $message);
@@ -276,9 +279,7 @@ class AgaviRoutingCasesTest extends AgaviUnitTestCase
 
 	}
 
-	/**
-	 * @runInSeparateProcess
-	 */
+	#[RunInSeparateProcess]
 	public function testHttpRedirectCallback()
 	{
 		$this->setConfig('routing_callbacks.xml', 'test_callbacks');

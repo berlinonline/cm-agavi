@@ -5,8 +5,9 @@ class AgaviWebRequestTest extends AgaviUnitTestCase
 	private $_r = null;
 	private $_SERVER = array();
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_SERVER = $_SERVER;
 		
 		$_SERVER['HTTPS'] = 'on';
@@ -48,9 +49,10 @@ class AgaviWebRequestTest extends AgaviUnitTestCase
 		$this->assertEquals('https://example.agavi.org:123/foo/bar/baz?id=4815162342', $this->_r->getUrl());
 	}
 
-	public function tearDown()
+	public function tearDown(): void
 	{
 		$_SERVER = $this->_SERVER;
+		parent::tearDown();
 	}
 
 }

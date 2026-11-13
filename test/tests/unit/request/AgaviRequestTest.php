@@ -9,8 +9,9 @@ class AgaviRequestTest extends AgaviUnitTestCase
 {
 	private $_r = null;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_r = new SampleRequest();
 		$this->_r->initialize($this->getContext());
 	}

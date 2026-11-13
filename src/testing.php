@@ -40,16 +40,15 @@ foreach(array($here . '/../vendor/autoload.php', $here . '/../../../autoload.php
 	}
 }
 
-if(!$isComposerInstall) {
-	// when the composer autoload was found Agavi will already be loaded
-	// load Agavi basics
-	require_once($here . '/agavi.php');
+// load Agavi basics (this defines the core.* configuration directives, which
+// the composer classmap autoloader does not do)
+require_once($here . '/agavi.php');
 
-	// changing the init procedure in a minor release... good job, PHPUnit...
-	if(version_compare(Version::id(), '3.7.0', '<')) {
-		trigger_error('Agavi requires PHPUnit version 3.7.0 or higher', E_USER_ERROR);
-	}
-} else {
+if(version_compare(Version::id(), '13.0.0', '<')) {
+	trigger_error('Agavi requires PHPUnit version 13.0.0 or higher', E_USER_ERROR);
+}
+
+if($isComposerInstall) {
 	// starting with phpunit 4.0 PHPUNIT_COMPOSER_INSTALL doesn't get set in the autoloader anymore, but
 	// in the phpunit cli script. we need to make sure it is defined for the process isolation autoloading
 	// to work

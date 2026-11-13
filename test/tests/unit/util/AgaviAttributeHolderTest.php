@@ -21,11 +21,6 @@ class MyAgaviAttributeHolder extends AgaviAttributeHolder {}
 class AgaviAttributeHolderTest extends AgaviPhpUnitTestCase
 {
 
-	public function __construct($name = NULL, array $data = array(), $dataName = '')
-	{
-		parent::__construct($name, $data, $dataName);
-		// $this->setRunTestInSeparateProcess(true);
-	}
 	
 	public function testGetDefaultNamespace()
 	{

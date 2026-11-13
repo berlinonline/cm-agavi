@@ -6,19 +6,21 @@ class SampleAction extends AgaviAction {
 	}
 }
 
-class ActionTest extends AgaviUnitTestCase
+class AgaviActionTest extends AgaviUnitTestCase
 {
 	private $_action = null;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_action = new SampleAction();
 		$this->_action->initialize($this->getContext()->getController()->createExecutionContainer('Foo', 'Bar'));
 	}
 
-	public function tearDown()
+	public function tearDown(): void
 	{
 		$this->_action = null;
+		parent::tearDown();
 	}
 
 	public function testgetContext()

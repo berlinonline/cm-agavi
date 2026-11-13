@@ -1,31 +1,19 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class AgaviConfigCacheTest extends AgaviPhpUnitTestCase
 {
-	/**
-	 * Constructs a test case with the given name.
-	 *
-	 * @param  string $name
-	 * @param  array  $data
-	 * @param  string $dataName
-	 */
-	public function __construct($name = NULL, array $data = array(), $dataName = '')
-	{
-		parent::__construct($name, $data, $dataName);
-	}
 	
-	/**
-	 * @dataProvider dataGenerateCacheName 
-	 * 
-	 */
-	public function testGenerateCacheName($configname, $context, $expected)
+		#[DataProvider('dataGenerateCacheName')]
+public function testGenerateCacheName($configname, $context, $expected)
 	{
 		$cachename = AgaviConfigCache::getCacheName($configname, $context);
 		$expected = AgaviConfig::get('core.cache_dir').DIRECTORY_SEPARATOR.'config'.DIRECTORY_SEPARATOR.$expected; 
 		$this->assertEquals($expected, $cachename);
 	}
 	
-	public function dataGenerateCacheName()
+	public static function dataGenerateCacheName()
 	{
 		return array(
 			'slashes_null' => array(
@@ -126,12 +114,11 @@ class AgaviConfigCacheTest extends AgaviPhpUnitTestCase
 	}
 	
 	/**
-	 * @expectedException AgaviUnreadableException
 	 * this does not seem to work in isolation
 	 */
 	public function testAddNonexistantConfigHandlersFile()
 	{
-		$this->setExpectedException('AgaviUnreadableException');
+		$this->expectException(AgaviUnreadableException::class);
 		AgaviConfigCache::addConfigHandlersFile('does/not/exist');
 	}
 	

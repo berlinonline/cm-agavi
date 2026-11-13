@@ -5,15 +5,17 @@ class AgaviValidationReportTest extends AgaviUnitTestCase
 	private $_context = null;
 	private $_report = null;
 	
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_context = $this->getContext();
 		$this->_report = new AgaviValidationReport();
 	}
 
-	public function tearDown()
+	public function tearDown(): void
 	{
 		$this->_context = null;
+		parent::tearDown();
 	}
 	
 	public function testDependTokensInitiallyEmpty()

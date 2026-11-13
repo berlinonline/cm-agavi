@@ -1,6 +1,6 @@
 <?php
 	
-class BaseValidatorTest extends AgaviUnitTestCase
+abstract class BaseValidatorTest extends AgaviUnitTestCase
 {
 	protected function executeValidator($class, $value, array $errors = array(), $parameters = array())
 	{

@@ -1,21 +1,25 @@
 <?php
 
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
- * @runTestsInSeparateProcesses
  * @agaviIsolationEnvironment testing-use_database_on
  */
+#[RunTestsInSeparateProcesses]
 class AgaviDatabaseManagerTest extends AgaviUnitTestCase
 {
 	private $_dbm = null;
 	
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_dbm = $this->getContext()->getDatabaseManager();
 	}
 
-	public function tearDown()
+	public function tearDown(): void
 	{
 		$this->_dbm = null;
+		parent::tearDown();
 	}
 
 	public function testInitialization()

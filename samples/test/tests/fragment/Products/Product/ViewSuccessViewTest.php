@@ -1,26 +1,31 @@
-<?php 
+<?php
+
+use PHPUnit\Framework\Attributes\DataProvider;
 
 class Products_Product_ViewSuccessViewTest extends AgaviViewTestCase
 {
-
-	public function __construct($name = NULL, array $data = array(), $dataName = '')
-	{
-		parent::__construct($name, $data, $dataName);
-		// FIXME: the underlying issue must be solved
-		$this->actionName = 'Product.View';
-		$this->moduleName = 'Products';
-		$this->viewName   = 'Success';
-	}
-	
 	/**
-	 * @dataProvider supportedOtProvider
+	 * @var        string the name of the action to test
 	 */
+	protected $actionName = 'Product.View';
+
+	/**
+	 * @var        string the name of the module
+	 */
+	protected $moduleName = 'Products';
+
+	/**
+	 * @var        string the (short) name of the view
+	 */
+	protected $viewName = 'Success';
+	
+	#[DataProvider('supportedOtProvider')]
 	public function testHandlesOutputType($ot_name)
 	{
 		$this->assertHandlesOutputType($ot_name);
 	}
 	
-	public function supportedOtProvider()
+	public static function supportedOtProvider()
 	{
 		return array(
 			'html'   => array('html'),

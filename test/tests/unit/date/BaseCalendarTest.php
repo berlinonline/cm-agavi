@@ -1,7 +1,7 @@
 <?php
 
 
-class BaseCalendarTest extends AgaviPhpUnitTestCase 
+abstract class BaseCalendarTest extends AgaviPhpUnitTestCase
 {
 	protected $tm;
 
@@ -27,8 +27,9 @@ class BaseCalendarTest extends AgaviPhpUnitTestCase
 		return $format->format($time, 'gregorian', $this->tm->getCurrentLocale());
 	}
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->tm = AgaviContext::getInstance()->getTranslationManager();
 	}
 }

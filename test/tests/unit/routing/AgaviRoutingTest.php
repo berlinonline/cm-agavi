@@ -1,27 +1,25 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class AgaviRoutingTest extends AgaviPhpUnitTestCase
 {
 	protected $routing;
 	protected $parameters = array('enabled' => true);
 	
-	/**
-	 * Constructs a test case with the given name.
-	 *
-	 * @param  string $name
-	 * @param  array  $data
-	 * @param  string $dataName
-	 */
-	public function __construct($name = NULL, array $data = array(), $dataName = '')
-	{
-		parent::__construct($name, $data, $dataName);
-	}
 	
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->routing = new AgaviTestingRouting();
 		$this->routing->initialize(AgaviContext::getInstance(null), $this->parameters);
 		$this->routing->startup();
+	}
+
+	public function tearDown(): void
+	{
+		unset($_SERVER['routing_test']);
+		parent::tearDown();
 	}
 	
 	public function testExecuteDisabled()
@@ -161,16 +159,14 @@ class AgaviRoutingTest extends AgaviPhpUnitTestCase
 		}
 	}
 	
-	/**
-	 * @dataProvider dataParseRouteString
-	 */
+	#[DataProvider('dataParseRouteString')]
 	public function testParseRouteString($routeString, $expected)
 	{
 		$parsed = $this->routing->parseRouteString($routeString);
 		$this->assertEquals($expected, $parsed);
 	}
 	
-	public function dataParseRouteString()
+	public static function dataParseRouteString()
 	{
 		return array(
 			'escaped_balanced' => array(

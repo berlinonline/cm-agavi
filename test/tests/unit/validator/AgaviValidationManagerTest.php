@@ -10,16 +10,18 @@ class AgaviValidationManagerTest extends AgaviUnitTestCase
 	private $_vm = null;
 	private $_context = null;
 	
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_context = $this->getContext();
 		$this->_vm = $this->_context->createInstanceFor('validation_manager');
 	}
 
-	public function tearDown()
+	public function tearDown(): void
 	{
 		$this->_vm = null;
 		$this->_context = null;
+		parent::tearDown();
 	}
 	
 	public function testGetContext()

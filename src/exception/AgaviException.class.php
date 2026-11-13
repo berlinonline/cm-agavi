@@ -189,7 +189,18 @@ class AgaviException extends Exception
 		// first, drop all newlines (we'll explode by "<br />")
 		$code = str_replace(array("\r\n", "\n", "\r"), array('', '', ''), $code);
 		// second, remove start and end wrappers and replace &nbsp; with numeric entity
-		$code = str_replace(array(sprintf('<code><span style="color: %s">', ini_get('highlight.html')), '</span></code>', '&nbsp;'), array('', '', '&#160;'), $code);
+		$code = str_replace(
+			array(
+				sprintf('<code><span style="color: %s">', ini_get('highlight.html')),
+				sprintf('<pre><code style="color: %s">', ini_get('highlight.html')),
+				'</span></code>',
+				'</code></pre>',
+				'</pre>',
+				'&nbsp;',
+			),
+			array('', '', '', '', '', '&#160;'),
+			$code
+		);
 		// make an array of lines
 		$code = explode('<br />', $code);
 		// iterate and cleanup each line

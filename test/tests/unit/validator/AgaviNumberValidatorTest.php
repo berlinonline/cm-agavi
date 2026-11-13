@@ -8,8 +8,9 @@ class AgaviNumberValidatorTest extends AgaviUnitTestCase
 	 */
 	protected $vm;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->vm = $this->getContext()->createInstanceFor('validation_manager');
 	}
 	

@@ -2,22 +2,39 @@
 
 require_once(__DIR__ . '/../../../../src/config/AgaviConfig.class.php');
 
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\PreserveGlobalState;
+use PHPUnit\Framework\Attributes\RunTestsInSeparateProcesses;
+
 /**
  * @agaviBootstrap off
- * @preserveGlobalState disabled
- * @runTestsInSeparateProcesses
  */
+#[PreserveGlobalState(false)]
+#[RunTestsInSeparateProcesses]
 class AgaviConfigTest extends AgaviPhpUnitTestCase
 {
+	/**
+	 * Return the configuration without the directives that are defined by
+	 * including Agavi itself (they are read-only and always present).
+	 *
+	 * @return     array The configuration values set by the test.
+	 */
+	protected function getTestConfig()
+	{
+		$config = AgaviConfig::toArray();
+		foreach(array('core.minimum_php_version', 'core.agavi_dir', 'exception.default_template', 'agavi.name', 'agavi.major_version', 'agavi.minor_version', 'agavi.micro_version', 'agavi.status', 'agavi.branch', 'agavi.version', 'agavi.release', 'agavi.url', 'agavi_info') as $directive) {
+			unset($config[$directive]);
+		}
+		return $config;
+	}
+
 	public function testInitiallyEmpty()
 	{
-		$this->assertEquals(array(), AgaviConfig::toArray());
+		$this->assertEquals(array(), $this->getTestConfig());
 		$this->assertNull(AgaviConfig::get('something'));
 	}
 
-	/**
-	 * @dataProvider providerGetSet
-	 */
+	#[DataProvider('providerGetSet')]
 	public function testGetSet($key, $value)
 	{
 		$this->assertTrue(AgaviConfig::set($key, $value));
@@ -26,7 +43,7 @@ class AgaviConfigTest extends AgaviPhpUnitTestCase
 		$this->assertFalse(AgaviConfig::isReadonly($key));
 		$this->assertTrue(AgaviConfig::remove($key));
 	}
-	public function providerGetSet()
+	public static function providerGetSet()
 	{
 		return array(
 			'string key'                => array('foobar', 'baz'),
@@ -46,7 +63,7 @@ class AgaviConfigTest extends AgaviPhpUnitTestCase
 	public function testClear()
 	{
 		AgaviConfig::clear();
-		$this->assertEquals(array(), AgaviConfig::toArray());
+		$this->assertEquals(array(), $this->getTestConfig());
 	}
 
 	public function testRemove()
@@ -63,7 +80,7 @@ class AgaviConfigTest extends AgaviPhpUnitTestCase
 		$data = array('foo' => 'bar', 'bar' => 'baz');
 		AgaviConfig::clear();
 		AgaviConfig::fromArray($data);
-		$this->assertEquals($data, AgaviConfig::toArray());
+		$this->assertEquals($data, $this->getTestConfig());
 	}
 
 	public function testFromArrayMerges()
@@ -72,7 +89,7 @@ class AgaviConfigTest extends AgaviPhpUnitTestCase
 		AgaviConfig::clear();
 		AgaviConfig::set('baz', 'lol');
 		AgaviConfig::fromArray($data);
-		$this->assertEquals(array('baz' => 'lol') + $data, AgaviConfig::toArray());
+		$this->assertEquals(array('baz' => 'lol') + $data, $this->getTestConfig());
 	}
 
 	public function testFromArrayMergesAndOverwrites()
@@ -81,7 +98,7 @@ class AgaviConfigTest extends AgaviPhpUnitTestCase
 		AgaviConfig::clear();
 		AgaviConfig::set('baz', 'lol');
 		AgaviConfig::fromArray($data);
-		$this->assertEquals(array('baz' => 'qux') + $data, AgaviConfig::toArray());
+		$this->assertEquals(array('baz' => 'qux') + $data, $this->getTestConfig());
 	}
 
 	public function testFromArrayMergesAndReindexes()
@@ -92,7 +109,7 @@ class AgaviConfigTest extends AgaviPhpUnitTestCase
 		AgaviConfig::set(1, 'aha');
 		AgaviConfig::set(0, 'omg', true, true);
 		AgaviConfig::fromArray($data);
-		$this->assertEquals(array(2 => 'yay', 0 => 'omg', 1 => 'lol'), AgaviConfig::toArray());
+		$this->assertEquals(array(2 => 'yay', 0 => 'omg', 1 => 'lol'), $this->getTestConfig());
 	}
 
 	public function testHasNullValue()
@@ -157,7 +174,7 @@ class AgaviConfigTest extends AgaviPhpUnitTestCase
 		AgaviConfig::clear();
 		AgaviConfig::set('baz', 'lol', true, true);
 		AgaviConfig::fromArray($data);
-		$this->assertEquals(array('baz' => 'lol') + $data, AgaviConfig::toArray());
+		$this->assertEquals(array('baz' => 'lol') + $data, $this->getTestConfig());
 	}
 
 	public function testReadonlySurvivesRemove()

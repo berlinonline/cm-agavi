@@ -1,14 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
 <phpunit
          xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
-         xsi:noNamespaceSchemaLocation="http://schema.phpunit.de/3.7/phpunit.xsd"
+         xsi:noNamespaceSchemaLocation="https://schema.phpunit.de/13.4/phpunit.xsd"
+         bootstrap="%core.agavi_dir%/testing/scripts/IsolatedBootstrap.php"
+         cacheDirectory="%core.cache_dir%/phpunit"
+         colors="true"
 >
-<filter>
-	<whitelist>
-		<directory>%core.agavi_dir%</directory>
+	<source>
+		<include>
+			<directory>%core.agavi_dir%</directory>
+		</include>
 		<exclude>
 			<directory>%core.agavi_dir%/translation/data</directory>
 			<directory>%core.cache_dir%</directory>
 		</exclude>
-	</whitelist>
-</filter>
+	</source>
 </phpunit>

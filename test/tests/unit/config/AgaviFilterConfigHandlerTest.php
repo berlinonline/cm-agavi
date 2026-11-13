@@ -25,8 +25,9 @@ class AgaviFilterConfigHandlerTest extends ConfigHandlerTestBase
 {
 	protected $context;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->context = $this->getContext();
 	}
 

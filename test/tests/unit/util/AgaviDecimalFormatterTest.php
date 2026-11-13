@@ -1,17 +1,17 @@
 <?php
 
+use PHPUnit\Framework\Attributes\DataProvider;
+
 class AgaviDecimalFormatterTest extends AgaviPhpUnitTestCase
 {
-	/**
-	 * @dataProvider dataFormatNumber
-	 */
+	#[DataProvider('dataFormatNumber')]
 	public function testFormatNumber($format, $input, $expected) {
 		$df = new AgaviDecimalFormatter($format);
 
 		$this->assertEquals($expected, $df->formatNumber($input));
 	}
 	
-	public function dataFormatNumber() {
+	public static function dataFormatNumber() {
 		return array(
 			array('0.00', 5345.502, '5345.50'),
 			// test rounding
@@ -44,9 +44,7 @@ class AgaviDecimalFormatterTest extends AgaviPhpUnitTestCase
 		);
 	}
 	
-	/**
-	 * @dataProvider getParseData
-	 */
+	#[DataProvider('getParseData')]
 	public function testParse($input, $output, $expectExtraChars = false, $maxIcuVersion = null)
 	{
 		$hasExtraChars = false;
@@ -77,9 +75,7 @@ class AgaviDecimalFormatterTest extends AgaviPhpUnitTestCase
 		
 		return $icuVersion;
 	}
-	/**
-	 * @dataProvider getParseData
-	 */
+	#[DataProvider('getParseData')]
 	public function testNumberFormatter($input, $output, $expectExtraChars = false, $maxIcuVersion = null)
 	{
 		if(!class_exists('NumberFormatter')) {
@@ -105,7 +101,7 @@ class AgaviDecimalFormatterTest extends AgaviPhpUnitTestCase
 		$this->assertEquals($expectExtraChars, $yay < strlen($input));
 	}
 	
-	public function getParseData()
+	public static function getParseData()
 	{
 		return array(
 			array(

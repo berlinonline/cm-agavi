@@ -5,14 +5,15 @@ class SampleView extends AgaviView
 	public function execute(AgaviRequestDataHolder $rd) {}
 }
 
-class ViewTest extends AgaviUnitTestCase
+class AgaviViewTest extends AgaviUnitTestCase
 {
 	private 
 		$_v = null, 
 		$_r = null;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$ctx = $this->getContext();
 		$ctx->initialize();
 		$request = $ctx->getRequest();

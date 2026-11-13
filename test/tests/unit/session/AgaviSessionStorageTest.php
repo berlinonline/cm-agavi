@@ -1,11 +1,11 @@
 <?php
 
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
+
 class AgaviSessionStorageTest extends AgaviUnitTestCase
 {
 	
-	/**
-	 * @runInSeparateProcess
-	 */
+	#[RunInSeparateProcess]
 	public function testStartupSetsCookieSecureFlag()
 	{
 		// test for bug #1541
@@ -18,9 +18,7 @@ class AgaviSessionStorageTest extends AgaviUnitTestCase
 		$this->assertTrue($cookieParams['secure']);
 	}
 
-	/**
-	 * @runInSeparateProcess
-	 */
+	#[RunInSeparateProcess]
 	public function testStaticSessionId()
 	{
 		$context = AgaviContext::getInstance('agavi-session-storage-test::tests-static-session-id');

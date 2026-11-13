@@ -11,8 +11,9 @@ class AgaviRendererTest extends AgaviUnitTestCase
 {
 	protected $_r = null, $_v = null;
 
-	public function setUp()
+	public function setUp(): void
 	{
+		parent::setUp();
 		$this->_r = new TRTestSampleRenderer();
 		$this->_r->initialize($this->getContext());
 	}

@@ -1,20 +1,20 @@
 <?php
 
-class AgaviArrayPathDefintionTest extends AgaviPhpUnitTestCase
+use PHPUnit\Framework\Attributes\DataProvider;
+
+class AgaviArrayPathDefinitionTest extends AgaviPhpUnitTestCase
 {
 	
-	/**
-	 * @dataProvider getPathPartData
-	 */
+	#[DataProvider('getPathPartData')]
 	public function testGetPartsFromPath($path, $expected, $expectedException)
 	{
 		if(!empty($expectedException)) {
-			$this->setExpectedException($expectedException);
+			$this->expectException($expectedException);
 		}
 		$this->assertEquals($expected, AgaviArrayPathDefinition::getPartsFromPath($path));
 	}
 	
-	public function getPathPartData()
+	public static function getPathPartData()
 	{
 		return array(
 			'absolute,nopath' => array(
