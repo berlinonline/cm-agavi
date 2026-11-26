@@ -162,3 +162,27 @@ CHG: AgaviPhpUnitTestCase::assertTag() and ::assertNotTag() are kept as
 FIX: Fix PHP 8 incompatibilities in the test suite: string concatenation
      with "+", DivisionByZeroError in AgaviToolkitTest and the changed
      output of highlight_string() in AgaviException::highlightString()
+
+
+Phase 8 - PHP 8.4 (2026)
+------------------------
+
+CHG: Bump the PHPCompatibility development dependency to ^10.0 (10.0.0
+     alpha), which is the first version that knows about PHP 8.3 and 8.4;
+     this also requires squizlabs/php_codesniffer ^4.0 and
+     phpcsstandards/phpcsutils, and enables the
+     dealerdirect/phpcodesniffer-composer-installer plugin so that the
+     "PHPCompatibility" standard does not have to be referenced by its
+     full vendor path anymore
+CHG: The "check-php8" composer script now checks "testVersion 8.2-8.4"
+     and uses the installed "PHPCompatibility" standard
+
+FIX: AgaviGettextTranslator::loadDomainData() no longer uses
+     create_function() (removed in PHP 8.0) to compile the plural form
+     function from the "Plural-Forms" header of a gettext domain; the
+     generated code is evaluated into a Closure instead
+
+FIX: AgaviTimeZoneDataParser::parseFile() no longer uses each(), which
+     was removed in PHP 8.0 (also fixes the broken iteration, since
+     array_filter() keeps the original keys); the zone lines and the
+     continuation lines of Zone entries are now walked with an index

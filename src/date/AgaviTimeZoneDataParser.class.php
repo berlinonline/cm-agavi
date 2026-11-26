@@ -116,7 +116,10 @@ class AgaviTimeZoneDataParser
 		$zones = array();
 		$rules = array();
 		$links = array();
-		while(list($i, $line) = each($zoneLines)) { // for($i = 0, $c = count($zoneLines); $i < $c; ++$i) {
+		// each() was removed in PHP 8.0, so the array is walked with an index instead;
+		// array_values() is used because the array was passed through array_filter()
+		$zoneLines = array_values($zoneLines);
+		for($i = 0, $c = count($zoneLines); $i < $c; ++$i) {
 			$line = $zoneLines[$i];
 
 			if(preg_match('!^\s*Rule\s*(.*)!', $line, $match)) {
@@ -128,11 +131,11 @@ class AgaviTimeZoneDataParser
 				$lineCols = $this->splitLine($match[1], 5);
 				$colLines[] = $lineCols;
 				// the until column exists so we need to fetch the continuation line
-				if(isset($lineCols[4]) && list($i, $line) = each($zoneLines)) {
+				if(isset($lineCols[4]) && ++$i < $c) {
 					do {
-						$lineCols = $this->splitLine($line, 4);
+						$lineCols = $this->splitLine($zoneLines[$i], 4);
 						$colLines[] = $lineCols;
-					} while(isset($lineCols[3]) && list($i, $line) = each($zoneLines));
+					} while(isset($lineCols[3]) && ++$i < $c);
 				}
 
 				$zone = $this->parseZone($colLines);

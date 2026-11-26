@@ -30,8 +30,8 @@
 		"phpunit/phpunit": "^13.0",
 		"ext-xdebug": ">=2.1",
 		"maglnet/composer-require-checker": "^4.5",
-		"squizlabs/php_codesniffer": "^3.7",
-		"phpcompatibility/php-compatibility": "^9.3"
+		"squizlabs/php_codesniffer": "^4.0",
+		"phpcompatibility/php-compatibility": "^10.0@alpha"
 	},
 	"suggest": {
 		"maglnet/composer-require-checker": "if you want check deps",
@@ -52,13 +52,16 @@
 	},
 	"bin": ["etc/composer/bin/agavi"],
 	"scripts": {
-		"check-php8": "phpcs -p ./src --standard=vendor/phpcompatibility/php-compatibility/PHPCompatibility --runtime-set testVersion 8.2"
+		"check-php8": "phpcs -p ./src --standard=PHPCompatibility --runtime-set testVersion 8.2-8.4"
 	},
 	"config": {
 		"policy": {
 			"advisories": {
 				"block": false
 			}
+		},
+		"allow-plugins": {
+			"dealerdirect/phpcodesniffer-composer-installer": true
 		}
 	}
 }

@@ -50,7 +50,9 @@ class AgaviGettextTranslator extends AgaviBasicTranslator
 	protected $locale = null;
 
 	/**
-	 * @var        string The name of the plural form function
+	 * @var        Closure The plural form function, compiled from the "Plural-Forms"
+	 *                     header of the gettext domain (takes the count and returns
+	 *                     the index of the plural form to use)
 	 */
 	protected $pluralFormFunc = null;
 	
@@ -126,8 +128,8 @@ class AgaviGettextTranslator extends AgaviBasicTranslator
 			$pluralMsg = $message[1];
 			$count = $message[2];
 			if($this->pluralFormFunc) {
-				$funcName = $this->pluralFormFunc;
-				$msgId = (int) $funcName($count);
+				$pluralFormFunc = $this->pluralFormFunc;
+				$msgId = (int) $pluralFormFunc($count);
 			} else {
 				$msgId = ($count == 1) ? 0 : 1;
 			}
@@ -290,7 +292,10 @@ class AgaviGettextTranslator extends AgaviBasicTranslator
 				}
 				$funcCode .= ';';
 				$funcCode = 'return ' . str_replace('n', '$n', $funcCode);
-				$this->pluralFormFunc = create_function('$n', $funcCode);
+				// create_function() was removed in PHP 8.0, so compile the code into a
+				// closure instead; the code has been validated above (only digits,
+				// the variable "n" and arithmetic/ternary operators are allowed)
+				$this->pluralFormFunc = eval('return function($n) { ' . $funcCode . ' };');
 			}
 		}
 
