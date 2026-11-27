@@ -133,7 +133,7 @@ class AgaviValidationManager extends AgaviParameterHolder implements AgaviIValid
 	 * @author     Dominik del Bondio <ddb@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function createValidator($class, array $arguments, array $errors = array(), $parameters = array(), AgaviIValidatorContainer $parent = null)
+	public function createValidator($class, array $arguments, array $errors = array(), $parameters = array(), ?AgaviIValidatorContainer $parent = null)
 	{
 		if($parent === null) {
 			$parent = $this;

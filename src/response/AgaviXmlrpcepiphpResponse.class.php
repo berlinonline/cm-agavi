@@ -197,7 +197,7 @@ class AgaviXmlrpcepiphpResponse extends AgaviResponse
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function send(AgaviOutputType $outputType = null)
+	public function send(?AgaviOutputType $outputType = null)
 	{
 		$encoding = array('encoding' => $this->getParameter('output_options[encoding]', 'utf-8'));
 		if($outputType) {
@@ -206,7 +206,7 @@ class AgaviXmlrpcepiphpResponse extends AgaviResponse
 		
 		$outputOptions = array_merge(array('escaping' => array('markup', 'non-print')), (array) $this->getParameter('output_options', array()), $encoding);
 		
-		$this->content = xmlrpc_encode_request(null, $this->content, $outputOptions);
+		$this->content = xmlrpc_encode_request('', $this->content, $outputOptions);
 		
 		header('Content-Type: text/xml; charset=' . $outputOptions['encoding']);
 //		header('Content-Length: ' . strlen($this->content));

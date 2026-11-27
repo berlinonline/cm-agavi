@@ -149,7 +149,7 @@ class AgaviSoapResponse extends AgaviResponse
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function send(AgaviOutputType $outputType = null)
+	public function send(?AgaviOutputType $outputType = null)
 	{
 		$this->sendSoapHeaders();
 		// don't send content, that's done by returning it from Controller::dispatch(), so SoapServer::handle() deals with the rest

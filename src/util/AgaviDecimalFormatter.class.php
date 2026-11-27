@@ -609,7 +609,7 @@ class AgaviDecimalFormatter
 		return $map[$mode];
 	}
 	
-	protected static function getDecimalParseRegex(AgaviLocale $locale = null)
+	protected static function getDecimalParseRegex(?AgaviLocale $locale = null)
 	{
 		static $patternCache = array();
 		

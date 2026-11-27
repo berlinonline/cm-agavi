@@ -46,7 +46,7 @@ class AgaviException extends Exception
 	 *
 	 * @deprecated Superseded by AgaviException::render()
 	 */
-	public static function printStackTrace($e, AgaviContext $context = null, AgaviExecutionContainer $container = null)
+	public static function printStackTrace($e, ?AgaviContext $context = null, ?AgaviExecutionContainer $container = null)
 	{
 		return self::render($e, $context, $container);
 	}
@@ -273,7 +273,7 @@ class AgaviException extends Exception
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      1.0.0
 	 */
-	public static function render($e, AgaviContext $context = null, AgaviExecutionContainer $container = null)
+	public static function render($e, ?AgaviContext $context = null, ?AgaviExecutionContainer $container = null)
 	{
 		// exit code is 70, EX_SOFTWARE, according to /usr/include/sysexits.h: http://cvs.opensolaris.org/source/xref/on/usr/src/head/sysexits.h
 		// nice touch: an exception template can change this value :)

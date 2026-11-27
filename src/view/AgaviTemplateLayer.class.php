@@ -137,7 +137,7 @@ abstract class AgaviTemplateLayer extends AgaviParameterHolder
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function execute(AgaviRenderer $renderer = null, array &$attributes = array(), array &$moreAssigns = array())
+	public function execute(?AgaviRenderer $renderer = null, array &$attributes = array(), array &$moreAssigns = array())
 	{
 		$output = array();
 		

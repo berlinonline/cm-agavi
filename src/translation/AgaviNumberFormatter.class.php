@@ -103,7 +103,7 @@ class AgaviNumberFormatter extends AgaviDecimalFormatter implements AgaviITransl
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function translate($message, $domain, AgaviLocale $locale = null)
+	public function translate($message, $domain, ?AgaviLocale $locale = null)
 	{
 		if($locale) {
 			$fn = clone $this;

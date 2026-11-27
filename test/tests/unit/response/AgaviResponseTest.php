@@ -6,7 +6,7 @@ class SampleResponse extends AgaviResponse
 	{
 	}
 
-	public function send(AgaviOutputType $ot = null)
+	public function send(?AgaviOutputType $ot = null)
 	{
 	}
 	

@@ -270,7 +270,7 @@ class AgaviExecutionFilter extends AgaviFilter implements AgaviIActionFilter
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function getVariable($name, $source = 'string', $namespace = null, AgaviExecutionContainer $container = null)
+	public function getVariable($name, $source = 'string', $namespace = null, ?AgaviExecutionContainer $container = null)
 	{
 		$val = $name;
 		

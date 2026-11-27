@@ -186,3 +186,14 @@ FIX: AgaviTimeZoneDataParser::parseFile() no longer uses each(), which
      was removed in PHP 8.0 (also fixes the broken iteration, since
      array_filter() keeps the original keys); the zone lines and the
      continuation lines of Zone entries are now walked with an index
+
+CHG: Declare implicitly nullable parameter types explicitly, as PHP 8.4
+     deprecates them. All 43 affected parameters in src/ and test/ now
+     use "?Type $param = null" (e.g. AgaviResponse::send(?AgaviOutputType
+     $outputType = null), AgaviITranslator::translate(..., ?AgaviLocale
+     $locale = null), AgaviController::dispatch(?AgaviRequestDataHolder
+     $arguments = null, ?AgaviExecutionContainer $container = null),
+     AgaviConfigCache::callHandler(..., ?array $handlerInfo = null),
+     AgaviContext::getModel(..., ?array $parameters = null)); the
+     declarations and all implementations in src/ and test/ are
+     consistent with each other

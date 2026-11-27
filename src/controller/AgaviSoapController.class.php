@@ -217,7 +217,7 @@ class AgaviSoapController extends AgaviController
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function dispatch(AgaviRequestDataHolder $arguments = null, AgaviExecutionContainer $container = null)
+	public function dispatch(?AgaviRequestDataHolder $arguments = null, ?AgaviExecutionContainer $container = null)
 	{
 		// Remember The Milk... err... the arguments given.
 		$this->dispatchArguments = $arguments;

@@ -296,7 +296,7 @@ abstract class AgaviTimeZone
 	 * @author     The ICU Project
 	 * @since      0.11.0
 	 */
-	public function getDisplayName($daylight = null, $style = null, AgaviLocale $locale = null)
+	public function getDisplayName($daylight = null, $style = null, ?AgaviLocale $locale = null)
 	{
 		if($daylight === null) {
 			$daylight = false;

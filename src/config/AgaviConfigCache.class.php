@@ -75,7 +75,7 @@ class AgaviConfigCache
 	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
 	 * @since      0.9.0
 	 */
-	protected static function callHandler($name, $config, $cache, $context, array $handlerInfo = null)
+	protected static function callHandler($name, $config, $cache, $context, ?array $handlerInfo = null)
 	{
 		self::setupHandlers();
 

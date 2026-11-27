@@ -1059,7 +1059,7 @@ abstract class AgaviCalendar
 	 * @author     The ICU Project
 	 * @since      0.11.0
 	 */
-	public function setTimeZone(AgaviTimeZone $zone = null)
+	public function setTimeZone(?AgaviTimeZone $zone = null)
 	{
 		// Do nothing if passed-in zone is NULL
 		if(!$zone) {

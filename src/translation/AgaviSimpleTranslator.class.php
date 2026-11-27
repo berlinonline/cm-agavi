@@ -88,7 +88,7 @@ class AgaviSimpleTranslator extends AgaviBasicTranslator
 	 * @author     Dominik del Bondio <ddb@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function translate($message, $domain, AgaviLocale $locale = null)
+	public function translate($message, $domain, ?AgaviLocale $locale = null)
 	{
 		if($locale && $locale !== $this->locale) {
 			$oldCurrentData = $this->currentData;

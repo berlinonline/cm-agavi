@@ -64,7 +64,7 @@ interface AgaviITranslator
 	 * @author     Dominik del Bondio <ddb@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function translate($message, $domain, AgaviLocale $locale = null);
+	public function translate($message, $domain, ?AgaviLocale $locale = null);
 
 	/**
 	 * This method gets called by the translation manager when the default locale

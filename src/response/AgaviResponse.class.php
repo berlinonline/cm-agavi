@@ -342,7 +342,7 @@ abstract class AgaviResponse extends AgaviAttributeHolder
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	abstract public function send(AgaviOutputType $outputType = null);
+	abstract public function send(?AgaviOutputType $outputType = null);
 	
 	/**
 	 * Determine whether the content in the response may be modified by appending

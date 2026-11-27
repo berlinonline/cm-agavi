@@ -64,7 +64,7 @@ class AgaviSchematronProcessor extends AgaviParameterHolder
 	 * @author     Noah Fontes <noah.fontes@bitextender.com>
 	 * @since      1.0.0
 	 */
-	public function __construct(array $chain = null)
+	public function __construct(?array $chain = null)
 	{
 		if($chain === null) {
 			$chain = static::$defaultChain;

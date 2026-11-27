@@ -355,7 +355,7 @@ class AgaviContext
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function getModel($modelName, $moduleName = null, array $parameters = null)
+	public function getModel($modelName, $moduleName = null, ?array $parameters = null)
 	{
 		$origModelName = $modelName;
 		$modelName = AgaviToolkit::canonicalName($modelName);

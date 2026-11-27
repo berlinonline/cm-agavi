@@ -217,7 +217,7 @@ class AgaviExecutionContainer extends AgaviAttributeHolder
 	 * @author     David Zülke <dz@bitxtender.com>
 	 * @since      0.11.0
 	 */
-	public function createExecutionContainer($moduleName = null, $actionName = null, AgaviRequestDataHolder $arguments = null, $outputType = null, $requestMethod = null)
+	public function createExecutionContainer($moduleName = null, $actionName = null, ?AgaviRequestDataHolder $arguments = null, $outputType = null, $requestMethod = null)
 	{
 		if($outputType === null) {
 			$outputType = $this->getOutputType()->getName();
@@ -348,7 +348,7 @@ class AgaviExecutionContainer extends AgaviAttributeHolder
 	 * @author     Felix Gilcher <felix.gilcher@bitextender.com>
 	 * @since      1.0.0
 	 */
-	public function createSystemActionForwardContainer($type, AgaviException $e = null)
+	public function createSystemActionForwardContainer($type, ?AgaviException $e = null)
 	{
 		if(!in_array($type, array('error_404', 'module_disabled', 'secure', 'login', 'unavailable'))) {
 			throw new AgaviException(sprintf('Unknown system forward type "%1$s"', $type));

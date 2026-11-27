@@ -4,7 +4,7 @@ use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 
 class TestAgaviWebResponse extends AgaviWebResponse
 {
-	protected function sendHttpResponseHeaders(AgaviOutputType $outputType = null)
+	protected function sendHttpResponseHeaders(?AgaviOutputType $outputType = null)
 	{
 		// suppress errors when headers cannot be sent
 		set_error_handler(function($errNo, $errStr) {

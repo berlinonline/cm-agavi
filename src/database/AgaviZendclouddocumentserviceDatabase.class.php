@@ -140,7 +140,7 @@ class AgaviZendclouddocumentserviceDatabase extends AgaviDatabase
 	 * @author     David Zülke <david.zuelke@bitextender.com>
 	 * @since      1.0.5
 	 */
-	public function listDocuments(array $options = null)
+	public function listDocuments(?array $options = null)
 	{
 		if(!$this->hasParameter('collection')) {
 			throw new AgaviDatabaseException('Convenience functions require configuration parameter "collection".');
