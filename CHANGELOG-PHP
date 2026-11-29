@@ -197,3 +197,33 @@ CHG: Declare implicitly nullable parameter types explicitly, as PHP 8.4
      AgaviContext::getModel(..., ?array $parameters = null)); the
      declarations and all implementations in src/ and test/ are
      consistent with each other
+
+
+Phase 9 - PHPUnit 13 test suite selection (2026)
+------------------------------------------------
+
+CHG: BREAKING CHANGE: The test suites are selected exclusively through
+     Agavi's suites.xml configuration file. PHPUnit added the suites it
+     declared in the PHPUnit configuration file (<testsuites>) and test
+     files or directories given on the command line to the suite built by
+     AgaviPhpUnitCli, so --include-suite and --exclude-suite did not have
+     the expected effect (<https://github.com/berlinonline/cm-agavi/issues/2>)
+CHG: AgaviPhpUnitCli::createConfiguration() loads a sanitized copy of the
+     PHPUnit configuration file (see the new method
+     AgaviPhpUnitCli::sanitizeConfigurationFile()), in which the
+     <testsuites> element and the defaultTestSuite/testSuite attributes
+     are removed; all other settings (e.g. bootstrap, <source>, <php>,
+     <coverage>, <logging>) are kept
+CHG: AgaviPhpUnitCli::handleArguments() consumes --testsuite and
+     --exclude-testsuite as aliases for --include-suite and
+     --exclude-suite, and no longer passes them to PHPUnit; positional
+     arguments that name a suite from suites.xml are handled like
+     --include-suite, test files and directories are rejected with an
+     error message
+CHG: AgaviPhpUnitCli no longer falls back to the test suites declared in
+     the PHPUnit configuration file; the suite definitions are loaded
+     through the new method AgaviPhpUnitCli::getSuites()
+CHG: The execution orders that depend on the PHPUnit test run history
+     (defects, duration, size and modification time) are rejected with an
+     error message, because the Agavi runner does not record that history
+CHG: Update the usage and help text of the Agavi PHPUnit runner

@@ -17,6 +17,7 @@ use PHPUnit\Event\Facade as EventFacade;
 use PHPUnit\Framework\TestSuite as PhpUnitTestSuite;
 use PHPUnit\Runner\Extension\ExtensionCapabilities;
 use PHPUnit\Runner\TestRunHistory\NullTestRunHistory;
+use PHPUnit\Runner\TestSuiteSorter;
 use PHPUnit\Runner\Version;
 use PHPUnit\TestRunner\TestResult\Facade as TestResultFacade;
 use PHPUnit\TextUI\CliArguments\Builder as CliConfigurationBuilder;
@@ -179,6 +180,27 @@ class AgaviPhpUnitCli
 			return 0;
 		}
 
+		// PHPUnit orders the tests by defects or duration based on data that is
+		// recorded by its own test runner; Agavi uses a NullTestRunHistory, so
+		// these orderings cannot work and are rejected instead of being ignored
+		$historyOrderings = array(
+			TestSuiteSorter::ORDER_DEFECTS_FIRST => 'defects',
+			TestSuiteSorter::ORDER_DURATION_ASCENDING => 'duration',
+			TestSuiteSorter::ORDER_DURATION_DESCENDING => 'duration',
+			TestSuiteSorter::ORDER_SIZE_ASCENDING => 'size',
+			TestSuiteSorter::ORDER_SIZE_DESCENDING => 'size',
+			TestSuiteSorter::ORDER_MODIFIED_ASCENDING => 'modified',
+			TestSuiteSorter::ORDER_MODIFIED_DESCENDING => 'modified',
+		);
+		foreach(array('executionOrder', 'executionOrderDefects') as $method) {
+			if($this->cliConfiguration->{'has' . ucfirst($method)}() && isset($historyOrderings[$this->cliConfiguration->$method()])) {
+				$this->exitWithErrorMessage(sprintf(
+					'The execution order "%1$s" is not supported by the Agavi test runner, because PHPUnit does not record the test run history it relies on.',
+					$historyOrderings[$this->cliConfiguration->$method()]
+				));
+			}
+		}
+
 		$this->bootstrap($this->environment);
 
 		$configuration = $this->createConfiguration();
@@ -215,6 +237,14 @@ class AgaviPhpUnitCli
 	/**
 	 * Parse the command line arguments and build the CLI configuration.
 	 *
+	 * The test suites are selected exclusively through Agavi's suites.xml: the
+	 * Agavi options --include-suite and --exclude-suite as well as the PHPUnit
+	 * options --testsuite and --exclude-testsuite are consumed here and never
+	 * reach PHPUnit. This also keeps PHPUnit from applying its own test suite
+	 * selection and from building test suites of its own (the configuration
+	 * file is sanitized in createConfiguration()), which would neutralize the
+	 * suite selection of the Agavi runner.
+	 *
 	 * @param      array The command line arguments.
 	 *
 	 * @author     Dominik del Bondio <dominik.del.bondio@bitextender.com>
@@ -230,12 +260,18 @@ class AgaviPhpUnitCli
 		);
 
 		$filteredArgv = array($argv[0]);
+		$positionalArguments = array();
 		$values = array();
 
 		for($i = 1; $i < count($argv); $i++) {
 			$argument = $argv[$i];
 
 			if(!preg_match('/^--([^=]+)(?:=(.*))?$/', $argument, $matches)) {
+				if(strlen($argument) > 0 && $argument[0] !== '-') {
+					// test file, directory or an Agavi suite name given as positional argument
+					$positionalArguments[] = $argument;
+					continue;
+				}
 				$filteredArgv[] = $argument;
 				continue;
 			}
@@ -247,6 +283,8 @@ class AgaviPhpUnitCli
 				case 'environment':
 				case 'include-suite':
 				case 'exclude-suite':
+				case 'testsuite':
+				case 'exclude-testsuite':
 					if($value === null) {
 						if(!isset($argv[$i + 1])) {
 							$this->exitWithErrorMessage(sprintf('Option --%1$s requires a value.', $name));
@@ -270,20 +308,42 @@ class AgaviPhpUnitCli
 			$this->environment = end($values['environment']);
 		}
 
-		if(!empty($values['include-suite'])) {
-			foreach($values['include-suite'] as $value) {
-				$this->includeSuites = array_merge($this->includeSuites, explode(',', $value));
-			}
-		}
-
-		if(!empty($values['exclude-suite'])) {
-			foreach($values['exclude-suite'] as $value) {
-				$this->excludeSuites = array_merge($this->excludeSuites, explode(',', $value));
+		// --testsuite and --exclude-testsuite are PHPUnit options, but since Agavi
+		// builds the test suites, they are handled exactly like the Agavi options
+		foreach(array('include-suite' => 'includeSuites', 'testsuite' => 'includeSuites', 'exclude-suite' => 'excludeSuites', 'exclude-testsuite' => 'excludeSuites') as $name => $property) {
+			if(!empty($values[$name])) {
+				foreach($values[$name] as $value) {
+					$this->$property = array_merge($this->$property, explode(',', $value));
+				}
 			}
 		}
 
 		if(!empty($values['no-expand-configuration'])) {
 			$this->expandConfiguration = false;
+		}
+
+		// PHPUnit would add the given test files and directories (and the suites
+		// declared in the PHPUnit configuration file) to the suite Agavi builds
+		// from suites.xml. Test files and directories are therefore rejected, and
+		// a positional argument that names an Agavi suite is accepted as an alias
+		// for --include-suite. The suite definitions are only loaded if needed,
+		// since loading them requires a bootstrapped Agavi.
+		if(!empty($positionalArguments)) {
+			$suites = $this->getSuites();
+			foreach($positionalArguments as $argument) {
+				if(isset($suites[$argument])) {
+					if(!in_array($argument, $this->includeSuites)) {
+						$this->includeSuites[] = $argument;
+					}
+					continue;
+				}
+
+				$this->exitWithErrorMessage(sprintf(
+					'Test files and directories are not supported by the Agavi test runner ("%1$s" given).' . PHP_EOL .
+					'Declare the tests in testing/config/suites.xml or use --include-suite <suite>.',
+					$argument
+				));
+			}
 		}
 
 		try {
@@ -323,10 +383,60 @@ class AgaviPhpUnitCli
 		if($this->configurationFile === false) {
 			$xmlConfiguration = DefaultConfiguration::create();
 		} else {
-			$xmlConfiguration = (new XmlConfigurationLoader(EventFacade::emitter()))->load($this->configurationFile);
+			$xmlConfiguration = (new XmlConfigurationLoader(EventFacade::emitter()))->load($this->sanitizeConfigurationFile($this->configurationFile));
 		}
 
 		return Registry::init($this->cliConfiguration, $xmlConfiguration, EventFacade::emitter());
+	}
+
+	/**
+	 * Remove the test suite declarations from the PHPUnit configuration file.
+	 *
+	 * Agavi builds the test suites from suites.xml, PHPUnit must not add test
+	 * suites of its own. The <testsuites> element and the defaultTestSuite
+	 * attribute (and, for older PHPUnit versions, the testSuite attribute) are
+	 * therefore removed from a temporary copy of the configuration file. All
+	 * other settings of the configuration file are kept.
+	 *
+	 * @param      string The path to the PHPUnit configuration file.
+	 *
+	 * @return     string The path to the sanitized configuration file.
+	 *
+	 * @author     Dominik del Bondio <dominik.del.bondio@bitextender.com>
+	 * @since      1.1.0
+	 */
+	protected function sanitizeConfigurationFile($file)
+	{
+		// file does not exist, let PHPUnit handle that case
+		if(!is_readable($file) || !is_file($file)) {
+			return $file;
+		}
+
+		$doc = new DOMDocument();
+		$doc->substituteEntities = true;
+		if(!@$doc->load($file)) {
+			// PHPUnit will report the error
+			return $file;
+		}
+
+		$xpath = new DOMXPath($doc);
+		$suiteNodes = $xpath->query('//testsuites');
+		foreach($suiteNodes as $suiteNode) {
+			$suiteNode->parentNode->removeChild($suiteNode);
+		}
+
+		$rootNodes = $xpath->query('/*[local-name() = "phpunit"]');
+		foreach($rootNodes as $rootNode) {
+			$rootNode->removeAttribute('defaultTestSuite');
+			$rootNode->removeAttribute('testSuite');
+		}
+
+		$sanitizedFile = self::getExpandedConfigurationFile($file . '.suites-removed');
+		if(file_put_contents($sanitizedFile, $doc->saveXML()) === false) {
+			throw new AgaviException(sprintf('Failed to write sanitized PHPUnit configuration file "%s".', $sanitizedFile));
+		}
+
+		return $sanitizedFile;
 	}
 
 	/**
@@ -341,7 +451,7 @@ class AgaviPhpUnitCli
 	 */
 	protected function createTestSuite(Configuration $configuration)
 	{
-		$suites = require(AgaviConfigCache::checkConfig(AgaviConfig::get('core.testing_dir') . '/config/suites.xml'));
+		$suites = $this->getSuites();
 
 		$includeSuites = $this->includeSuites;
 		$excludeSuites = $this->excludeSuites;
@@ -387,6 +497,19 @@ class AgaviPhpUnitCli
 		}
 
 		return $masterSuite;
+	}
+
+	/**
+	 * Load the Agavi test suite definitions from suites.xml.
+	 *
+	 * @return     array The test suite definitions.
+	 *
+	 * @author     Dominik del Bondio <dominik.del.bondio@bitextender.com>
+	 * @since      1.1.0
+	 */
+	protected function getSuites()
+	{
+		return require(AgaviConfigCache::checkConfig(AgaviConfig::get('core.testing_dir') . '/config/suites.xml'));
 	}
 
 	/**
@@ -583,8 +706,10 @@ class AgaviPhpUnitCli
 	protected function showHelp()
 	{
 		echo 'Agavi PHPUnit runner (PHPUnit ' . Version::id() . ')' . PHP_EOL . PHP_EOL;
-		echo 'Usage: run-tests.php [options] [--] <test file or directory>' . PHP_EOL . PHP_EOL;
-		echo 'All PHPUnit command line options are supported, see "phpunit --help".' . PHP_EOL . PHP_EOL;
+		echo 'Usage: run-tests.php [options] [suite ...]' . PHP_EOL . PHP_EOL;
+		echo 'All PHPUnit command line options are supported, see "phpunit --help".' . PHP_EOL;
+		echo 'The test suites are defined in testing/config/suites.xml, the <testsuites>' . PHP_EOL;
+		echo 'section of the PHPUnit configuration file is ignored.' . PHP_EOL . PHP_EOL;
 		echo <<<EOT
 Agavi specific arguments:
 
@@ -594,8 +719,14 @@ Agavi specific arguments:
                             suites, comma separated.
   --exclude-suite <suites>  run all but suites named <suite>, accepts a list
                             of suites, comma separated.
+  --testsuite <suites>      alias for --include-suite (PHPUnit option).
+  --exclude-testsuite <s>   alias for --exclude-suite (PHPUnit option).
   --no-expand-configuration Don't expand configuration variables in the
                             configuration file
+
+Arguments that are not options must name suites defined in suites.xml (they
+are handled like --include-suite). Test files and directories cannot be given
+on the command line, use the suites configuration file instead.
 
 NOTE:
   Unless --no-expand-configuration is given the configuration file given to
