@@ -22,6 +22,7 @@
  *
  * @author     Dominik del Bondio <ddb@bitxtender.com>
  * @author     Uwe Mesecke <uwe@mesecke.net>
+ * @author     Tom Anheyer <tom.anheyer@berlinonline.de>
  * @copyright  Authors
  * @copyright  The Agavi Project
  *
@@ -45,6 +46,7 @@ class AgaviEmailValidator extends AgaviValidator
 	    $data = $this->getData($this->getArgument());
 	    if (false === filter_var($data, FILTER_VALIDATE_EMAIL)) {
 	        $this->throwError();
+			return false;
 	    }
 
 	    $this->export(filter_var($data, FILTER_SANITIZE_EMAIL), $this->getArgument());
